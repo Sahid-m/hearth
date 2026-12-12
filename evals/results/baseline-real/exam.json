@@ -1,0 +1,4078 @@
+{
+  "kind": "component",
+  "adapter_id": "baseline-real",
+  "adapter_path": null,
+  "n": 60,
+  "judge_model": "gpt-5.4-mini",
+  "base_model": "helper",
+  "ts": 1797088375.302046,
+  "sides": [
+    "base",
+    "teacher"
+  ],
+  "passed": false,
+  "reason": "no candidate examined",
+  "gate_mode": "relative",
+  "rel_threshold": 0.9,
+  "threshold_abs": 0.45,
+  "threshold": 0.45,
+  "ratio_to_teacher": null,
+  "candidate": null,
+  "base": {
+    "n": 60,
+    "pass_rate": 0.0333,
+    "static_rate": 0.9,
+    "compile_rate": 0.15,
+    "render_rate": 0.4833,
+    "a11y_clean_rate": 0.35,
+    "acceptable_rate": 0.1333,
+    "meets_spec_rate": 0.1667,
+    "mean_polish": 3.59,
+    "mean_a11y_serious": 0.07,
+    "judge_errors": 0,
+    "gen_errors": 0,
+    "latency_p50_ms": null
+  },
+  "teacher": {
+    "n": 60,
+    "pass_rate": 0.5,
+    "static_rate": 1.0,
+    "compile_rate": 0.95,
+    "render_rate": 0.95,
+    "a11y_clean_rate": 0.9167,
+    "acceptable_rate": 0.5167,
+    "meets_spec_rate": 0.6,
+    "mean_polish": 3.81,
+    "mean_a11y_serious": 1.14,
+    "judge_errors": 0,
+    "gen_errors": 0,
+    "latency_p50_ms": null
+  },
+  "pass_rate": null,
+  "base_pass_rate": 0.0333,
+  "teacher_pass_rate": 0.5,
+  "latency_p50_ms": {
+    "candidate": null,
+    "base": null
+  },
+  "error": null,
+  "timings": {
+    "generate_s": 0.0,
+    "tsc_s": 4.1,
+    "build_s": 1.2,
+    "render_s": 18.7,
+    "judge_s": 30.9
+  },
+  "examples": [
+    {
+      "id": "cmp_0755e301e5",
+      "category": "analytics dashboard with KPI cards",
+      "spec": "Create an e-commerce performance dashboard component with KPI cards for revenue, average order value, conversion rate, and refund rate, plus a table of top orders underneath. The table should support selecting multiple orders with checkboxes and include a destructive bulk-cancel action with a confirmation dialog.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The KPI cards are present and polished, but the required top orders table with multi-select checkboxes and bulk-cancel action is missing from the visible render.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L187:31 TS2322 Type 'Dispatch<SetStateAction<\"overview\" | \"orders\">>' is not assignable to type '(value: string) => void'. Types of parameters 'value' and 'value' are incompatible. Type 'string' is not assignable to type 'SetStateAction<\"overview\" | \"orders\">'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_0755e301e5.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required KPIs, the orders table with checkboxes, and the bulk-cancel affordance are present in a clean, polished layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_0755e301e5.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_0248a95abd",
+      "category": "error page (404/500)",
+      "spec": "Implement an empty-state-style 404 page for a health app\u2019s appointment dashboard where no matching page was found. Include a calm illustration, a brief note about finding upcoming visits, and two primary actions: view appointments and message care support; use semantic tokens and avoid heavy visual clutter.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The page has the right 404 messaging and actions, but it lacks the requested calm illustration.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_0248a95abd.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "It clearly shows a calm 404 empty state with the required note and both primary actions, though the right-side panel is a bit busy.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_0248a95abd.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_02a1efcd75",
+      "category": "notifications panel",
+      "spec": "Build a notifications panel for a developer tools product that surfaces deployment results, CI failures, code review requests, and uptime incident notices. Use mock data with status chips, expandable details for each item, and optimistic UI updates when the user marks an alert as resolved.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Alert'.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L4:45 TS2305 Module '\"lucide-react\"' has no exported member 'Alert'.",
+          "L4:52 TS2305 Module '\"lucide-react\"' has no exported member 'ClockHour3'.",
+          "L181:26 TS2322 Type '\"destructive\" | \"secondary\" | \"success\" | \"warning\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'. Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | ",
+          "L259:36 TS18048 'notification.details.changes' is possibly 'undefined'.",
+          "L263:36 TS18048 'notification.details.reviewers' is possibly 'undefined'.",
+          "L296:38 TS2304 Cannot find name 'handleResolve'."
+        ],
+        "not_built": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Alert'.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required notification types, status chips, and expand affordances are visible in a clean, well-spaced panel.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_02a1efcd75.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_0d56d01ba0",
+      "category": "auth form (sign in / sign up / reset password)",
+      "spec": "Make a mobile-responsive authentication panel for a health app that supports sign in with email/password and a small tab switcher to choose between sign in and create account. Include an icon button with a tooltip for password rules, and show a loading state on submit using mock data.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Core auth panel, tab switcher, fields, and password-rules affordance are present; the loading state isn\u2019t shown in this first render but the layout looks clean and shippable.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L86:20 TS2322 Type '\"success\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_0d56d01ba0.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The panel is polished, but the password-rules icon/tooltip and loading submit state are not visible on this render.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_0d56d01ba0.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_254196c77c",
+      "category": "comment thread",
+      "spec": "Build a comment thread component for a health app patient care plan note where clinicians and the patient exchange comments around medication adherence. Include nested replies, timestamps, read/unread markers, a private-note distinction, and a small progress bar for the care plan completion percentage, using semantic Tailwind tokens for dark mode.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS1003 Identifier expected.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L433:7 TS1003 Identifier expected.",
+          "L433:7 TS17002 Expected corresponding JSX closing tag for 'div'.",
+          "L434:1 TS1005 ')' expected.",
+          "L434:1 TS1005 '>' expected."
+        ],
+        "not_built": "not built: TS1003 Identifier expected.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS1005 ',' expected.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [
+          "L116:10 TS1005 ',' expected."
+        ],
+        "not_built": "not built: TS1005 ',' expected.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_0c6fd3f60d",
+      "category": "navbar or sidebar navigation",
+      "spec": "Design a health clinic patient portal navigation component with a top bar and a left sidebar that includes Appointments, Messages, Prescriptions, Records, and Billing. The sidebar should surface a badge for unread messages, support collapsing to icons only, and show tooltips on each icon button when collapsed.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 1,
+        "a11y_serious": 0,
+        "polish": 2,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The main nav is present, but the unread-message badge and collapsed icon-only tooltip behavior aren\u2019t shown, and the layout feels cramped.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L27:7 TS2741 Property '$$typeof' is missing in type '() => React.JSX.Element' but required in type 'ForwardRefExoticComponent<Omit<LucideProps, \"ref\"> & RefAttributes<SVGSVGElement>>'.",
+          "L36:7 TS2741 Property '$$typeof' is missing in type '() => React.JSX.Element' but required in type 'ForwardRefExoticComponent<Omit<LucideProps, \"ref\"> & RefAttributes<SVGSVGElement>>'.",
+          "L46:7 TS2741 Property '$$typeof' is missing in type '() => React.JSX.Element' but required in type 'ForwardRefExoticComponent<Omit<LucideProps, \"ref\"> & RefAttributes<SVGSVGElement>>'.",
+          "L55:7 TS2741 Property '$$typeof' is missing in type '() => React.JSX.Element' but required in type 'ForwardRefExoticComponent<Omit<LucideProps, \"ref\"> & RefAttributes<SVGSVGElement>>'.",
+          "L64:7 TS2741 Property '$$typeof' is missing in type '() => React.JSX.Element' but required in type 'ForwardRefExoticComponent<Omit<LucideProps, \"ref\"> & RefAttributes<SVGSVGElement>>'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "button-name",
+            "impact": "critical",
+            "nodes": 1,
+            "help": "Buttons must have discernible text"
+          }
+        ],
+        "shot": "screenshots/base/cmp_0c6fd3f60d.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: Error: `DialogTrigger` must be used within `Dialog`",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: Error: `DialogTrigger` must be used within `Dialog`"
+        ],
+        "console_errors": [
+          "Error: `DialogTrigger` must be used within `Dialog`\n    at useContext (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:12959:10)\n    at DialogTrigger (http://127.0.0.1:55200/assets/dist-HlKeb9ld.js:56:18)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateForwardRef (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5067:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5776:20)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/i"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_0c6fd3f60d.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_234849d2b8",
+      "category": "analytics dashboard with KPI cards",
+      "spec": "Build a devtools product analytics dashboard component for a developer platform with KPI cards for API calls, error rate, p95 latency, and active projects. Under the cards, render a compact incidents list with status tags, a log snippet preview, and a destructive \"revoke key\" action that asks for confirmation first.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required dashboard sections are visible and the layout is clean and professional, with the revoke key action clearly present.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L141:30 TS2322 Type '\"destructive\" | \"secondary\" | \"warning\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'. Type '\"warning\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | nu"
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_234849d2b8.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The dashboard has the KPI cards and incidents table, but the incidents rows do not show a log snippet preview.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_234849d2b8.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_08b2b26e43",
+      "category": "calendar-ish schedule / agenda list",
+      "spec": "Make a health-clinic daily schedule component for doctors' appointments that looks like a clean agenda timeline with appointment time, patient initials avatar, visit type, room number, and badges for checked in, waiting, and completed. Include an inline overflow menu on each row for 'send reminder' and a destructive 'cancel appointment' action that asks for confirmation.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS1005 ',' expected.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L100:13 TS1005 ',' expected.",
+          "L100:16 TS1005 ',' expected.",
+          "L100:27 TS1003 Identifier expected.",
+          "L100:38 TS1005 ':' expected.",
+          "L100:47 TS1003 Identifier expected.",
+          "L100:79 TS1005 ':' expected.",
+          "L101:12 TS1005 ',' expected.",
+          "L101:15 TS1005 ';' expected."
+        ],
+        "not_built": "not built: TS1005 ',' expected.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Clean agenda timeline with times, initials avatars, visit types, room numbers, status badges, and per-row overflow menus is clearly present.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_08b2b26e43.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_150e330793",
+      "category": "data table with sorting and filtering",
+      "spec": "Build a dense project tasks table for an internal SaaS operations page with mock task data. It should support sorting by task name, owner, priority, due date, and completion state, plus a keyword filter and multi-select rows; add a submit button for bulk update that starts disabled and shows a pending state while saving.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 9,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean table and controls are present, but there are no visible sorting affordances for the sortable columns.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "button-name",
+            "impact": "critical",
+            "nodes": 9,
+            "help": "Buttons must have discernible text"
+          }
+        ],
+        "shot": "screenshots/base/cmp_150e330793.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The table is well presented and includes sorting, filtering, and row selection, but the bulk update button is not shown in its required disabled initial state.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_150e330793.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_0e15c34066",
+      "category": "kanban card / board column",
+      "spec": "Build a single Kanban column for an e-commerce operations dashboard titled \"Ready to Ship\" with 5 product-order cards. Cards should show order number, destination, carrier, item count, shipping SLA, and status badges, plus inline actions for mark packed and print label; include one disabled/pending action state to indicate label generation in progress.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "bundler rejected file: [MISSING_EXPORT] \"LucideIcon\" is not exported by \"node_modules/lucide-react/dist/esm/lucide-react.mjs\".",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L38:18 TS2322 Type '\"default\" | \"success\" | \"warning\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'. Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | un",
+          "L71:24 TS2693 'LucideIcon' only refers to a type, but is being used as a value here.",
+          "L158:12 TS2322 Type '{ orderNumber: string; destination: string; carrier: string; itemCount: number; sla: string; status: string; key: string; }' is not assignable to type 'OrderCardProps'. Types of property 'status' are incompatible. Type 'string' is not assignable to type '\"pending\" | \"shipped\" | "
+        ],
+        "not_built": "bundler rejected file: [MISSING_EXPORT] \"LucideIcon\" is not exported by \"node_modules/lucide-react/dist/esm/lucide-react.mjs\".",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 6,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The column and five cards are present, but there is no visible disabled/pending label-generation action state.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 6,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_0e15c34066.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_0fe1d89d34",
+      "category": "pricing section",
+      "spec": "Design a fintech pricing section for a business banking product with tiers for Solo, Team, and Scale, each listing transaction limits, card counts, and support level. Add tooltip icons next to fee terms, status badges for \u201cNo hidden fees\u201d and \u201c24/7 support,\u201d and an inline warning alert when the selected plan exceeds the user\u2019s estimated monthly transfers.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The three pricing tiers and badges are present, but the fee tooltip icons and the inline transfer-limit warning are missing.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L114:24 TS2322 Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'.",
+          "L126:24 TS2322 Type '\"warning\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_0fe1d89d34.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required tiers, fee tooltips, and status badges are visible, with clean hierarchy and spacing.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_0fe1d89d34.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_1e67a38955",
+      "category": "team members list",
+      "spec": "Implement a health clinic staff directory component with mock doctors, nurses, and coordinators showing photo, specialty, floor, and next shift time. The list should be responsive, have a friendly card-based layout on mobile, and include tabs for All, Clinical, and Admin views.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: React is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L77:37 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: React is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: React is not defined\n    at StaffDirectory (http://127.0.0.1:55200/assets/cmp_1e67a38955-cScAKKnP.js:73:36)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0.1:55200/ass"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_1e67a38955.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 30,
+        "polish": 3,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required staff cards and tabs are present, but the tab bar is visibly misaligned and awkwardly stacked, hurting polish.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "definition-list",
+            "impact": "serious",
+            "nodes": 6,
+            "help": "<dl> elements must only directly contain properly-ordered <dt> and <dd> groups, <script>, <template> or <div> elements"
+          },
+          {
+            "id": "dlitem",
+            "impact": "serious",
+            "nodes": 24,
+            "help": "<dt> and <dd> elements must be contained by a <dl>"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_1e67a38955.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_407bd0d852",
+      "category": "empty state",
+      "spec": "Build a single CRM-style React component for a contacts page in Next.js where no contacts have been added yet. Show a clean empty state with a short onboarding message, actions to import contacts or add one manually, and a dense list toolbar above it that supports a loading skeleton state and quick filters.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": true
+        },
+        "a11y_critical": 1,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Clean empty state with both import/add actions and a dense filter toolbar is present, with only minor plainness in the layout.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "aria-valid-attr-value",
+            "impact": "critical",
+            "nodes": 1,
+            "help": "ARIA attributes must conform to valid values"
+          }
+        ],
+        "shot": "screenshots/base/cmp_407bd0d852.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 1,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "The empty state and actions are present, but the toolbar has a visible label overlap/clutter that makes it feel a bit rough.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "aria-valid-attr-value",
+            "impact": "critical",
+            "nodes": 1,
+            "help": "ARIA attributes must conform to valid values"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_407bd0d852.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_24d5a7b9d7",
+      "category": "pricing section",
+      "spec": "Create a pricing section for an e-commerce subscription box service where users can compare three delivery plans side by side and select multiple add-on items before checkout. Include tabs to switch between monthly and quarterly billing, show per-plan savings badges, and add tooltip icon buttons next to each plan feature for more details.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "bundler rejected file: [MISSING_EXPORT] \"LucideIcon\" is not exported by \"node_modules/lucide-react/dist/esm/lucide-react.mjs\".",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L208:26 TS2693 'LucideIcon' only refers to a type, but is being used as a value here."
+        ],
+        "not_built": "bundler rejected file: [MISSING_EXPORT] \"LucideIcon\" is not exported by \"node_modules/lucide-react/dist/esm/lucide-react.mjs\".",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The layout is polished and includes plans, billing tabs, add-ons, and feature info icons, but it lacks the required per-plan savings badges.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_24d5a7b9d7.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_39c491dfdd",
+      "category": "FAQ accordion",
+      "spec": "Design a FAQ accordion for an online education platform\u2019s course enrollment page with mock questions about certificates, assignments, deadlines, grading, and account access. Add a small inline form inside one answer with validation errors for an email address field, and keep the layout responsive on mobile first.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: React is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L35:29 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L36:29 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L37:41 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: React is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: React is not defined\n    at FAQAccordion (http://127.0.0.1:55200/assets/cmp_39c491dfdd-CiFiA_sv.js:33:28)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0.1:55200/asset"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_39c491dfdd.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The FAQ layout is clean, but the required inline email form with validation errors is not visible on this render.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_39c491dfdd.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_3b5d16056e",
+      "category": "FAQ accordion",
+      "spec": "Build a developer tools FAQ accordion for an API platform documentation page, with questions about rate limits, webhooks, API keys, and sandbox environments. The component should render 8 mock items, show short code-style snippets in some answers, and include a collapsible empty state message when there are no results.",
+      "base": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Clean accordion with all 8 FAQ items and the expected dev-tools theme; only the empty-state behavior isn\u2019t visible on this first render.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_3b5d16056e.png"
+      },
+      "base_pass": true,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The FAQ list looks clean and has 8 items, but no answer content with code-style snippets or empty-state affordance is visible.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_3b5d16056e.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_517aecaf7a",
+      "category": "comment thread",
+      "spec": "Create a comment thread component for an e-commerce order support ticket where a customer and support agents exchange messages about a delayed shipment. Show message bubbles, role badges like \"Customer\" and \"Support\", an internal-note state, and a compact timeline of the last 3 updates, with the whole component styled to work in dark mode.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": false,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [
+          "disallowed import: @/components/ui"
+        ],
+        "tsc_errors": [
+          "L27:8 TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+          "L271:27 TS7006 Parameter 'e' implicitly has an 'any' type."
+        ],
+        "not_built": "not built: TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required thread elements are present, with a clean layout and clear timeline, and dark-mode support cannot be verified from this light-mode render.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_517aecaf7a.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_36530380df",
+      "category": "navbar or sidebar navigation",
+      "spec": "Design a left sidebar navigation for a fintech web app that includes Accounts, Cards, Payments, Budgeting, and Settings, plus a prominent \"Add money\" action. Show balances in a small summary card, highlight the current route, and include a usage/progress meter for monthly spending; use mock data and keep it dark-mode friendly.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L9:22 TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?"
+        ],
+        "not_built": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All requested navigation elements are present, but the layout feels overly sparse and more like a page mockup than a polished sidebar.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_36530380df.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_3ed25cea2b",
+      "category": "onboarding stepper",
+      "spec": "Create a devtools onboarding stepper for configuring a new API project. The component should present steps for creating the workspace, choosing an environment, generating an API key, and testing the first request, with tabs to switch between setup instructions and an example config preview.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required steps and both tab views are visible, but the layout is a bit cramped and the tab treatment feels awkward.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L151:72 TS2322 Type 'Dispatch<SetStateAction<boolean>>' is not assignable to type '(value: string) => void'. Types of parameters 'value' and 'value' are incompatible. Type 'string' is not assignable to type 'SetStateAction<boolean>'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_3ed25cea2b.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All four onboarding steps are visible, and the setup instructions/config preview tab switch is present in a clean, professional layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_3ed25cea2b.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_3f12611b0c",
+      "category": "profile card",
+      "spec": "Create a mobile-first SaaS profile card for a team member directory entry. Show an avatar, full name, role, department, location, short bio, current project, and three skill badges, with a primary button to message and a secondary button to view full profile.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 3,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required fields and buttons are present, but the card is very bare with awkward spacing and weak visual hierarchy.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L69:15 TS2322 Type '\"primary\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/base/cmp_3f12611b0c.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean card with all core info, but the secondary \u201cview full profile\u201d button is missing.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_3f12611b0c.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_3a5cd2bf9c",
+      "category": "feature grid",
+      "spec": "Design a fintech onboarding feature grid for a payments platform with eight feature tiles, each including an icon, compliance note, last updated date, and an enable/disable toggle. The grid should support multiple selection for bulk actions, use compact cards, and show tooltips on any icon-only controls.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L4:47 TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?"
+        ],
+        "not_built": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All eight compact tiles, bulk selection actions, and required metadata are visible in a clean grid.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [
+          "L257:24 TS2769 No overload matches this call. Overload 1 of 2, '(props: { className?: string | undefined; \"aria-hidden\"?: boolean | undefined; }, context?: any): string | number | bigint | boolean | ReactElement<unknown, string | JSXElementConstructor<any>> | ... 4 more ... | undefined', gave the fo"
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_3a5cd2bf9c.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_3a77747aa9",
+      "category": "file upload",
+      "spec": "Build a devtools-style file upload component for a CI/CD dashboard where users can upload test artifacts and crash logs from a failed build. The component should present a dropzone, recent uploads list with mock metadata, retry and cancel controls during upload, and clear empty/error states for when no artifacts are available.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean empty-state upload card with dropzone, but it lacks the recent uploads list and retry/cancel controls required by the spec.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L64:22 TS2345 Argument of type '(prev: UploadItem[]) => { id: string; name: string; size: number; type: string; uploadedAt: Date; status: string; }[]' is not assignable to parameter of type 'SetStateAction<UploadItem[]>'. Type '(prev: UploadItem[]) => { id: string; name: string; size: number; type: ",
+          "L88:22 TS2345 Argument of type '(prev: UploadItem[]) => { id: string; name: string; size: number; type: string; uploadedAt: Date; status: string; }[]' is not assignable to parameter of type 'SetStateAction<UploadItem[]>'. Type '(prev: UploadItem[]) => { id: string; name: string; size: number; type: ",
+          "L195:20 TS2322 Type '\"outline\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_3a77747aa9.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required upload, listing, metadata, and retry/cancel affordances are present in a clean layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_3a77747aa9.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_37d893067e",
+      "category": "modal / dialog flow",
+      "spec": "Build a health app dialog for scheduling a telehealth appointment from mock patient data. The component should let staff choose a visit type, confirm the clinician, pick an available time slot, and add a short note, with a clear summary panel and a loading state while slots are being refreshed. Make it work well on mobile screens.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: React is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L63:53 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L64:43 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L65:27 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L66:37 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L67:43 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L68:37 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L71:3 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L123:41 TS2322 Type 'Dispatch<SetStateAction<\"initial\" | \"follow-up\" | \"urgent\">>' is not assignable to type '(value: string) => void'. Types of parameters 'value' and 'value' are incompatible. Type 'string' is not assignable to type 'SetStateAction<\"initial\" | \"follow-up\" | \"urgent\">'."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: React is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: React is not defined\n    at TelehealthAppointmentDialog (http://127.0.0.1:55200/assets/cmp_37d893067e-C9r6-Z2R.js:79:52)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0."
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_37d893067e.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 2,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Only the launch button is visible; the scheduling dialog, fields, summary panel, and loading state are not shown.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_37d893067e.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_3fe7f3273c",
+      "category": "settings page",
+      "spec": "Build a developer tools settings component for API keys and webhook configuration. Show a list of active keys with last-used timestamps, create/revoke actions, webhook endpoint fields, signature secret reveal/hide behavior, and a disabled state for expired keys; keep it dense and operational.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Webhook controls are present, but the API key list with last-used timestamps, revoke actions, and expired-key disabled state are not shown.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L297:20 TS2322 Type '\"warning\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_3fe7f3273c.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 5,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Covers active/expired API keys with actions, webhook settings, and secret reveal control in a clean dense layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_3fe7f3273c.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_44b0363716",
+      "category": "auth form (sign in / sign up / reset password)",
+      "spec": "Create a sign-up form for a developer tools platform with fields for team name, work email, password, and workspace URL. Include an optional referral code field, password-strength hint text, and a disabled submit button while the form is pending.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All requested fields and hint text are present, and the disabled-looking submit button is clearly shown in a clean, professional layout.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L179:20 TS2322 Type '\"warning\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_44b0363716.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required fields, optional referral code, password hint, and submit CTA are present in a clean layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_44b0363716.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_3d5de1f374",
+      "category": "data table with sorting and filtering",
+      "spec": "Create one React component for an e-commerce orders dashboard table using mock data with columns for order ID, customer, channel, total, fulfillment state, and placed date. Add sorting on the main columns, filters for fulfillment state and sales channel, and use tabs to switch between All, Pending, Shipped, and Returned views.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2305 Module '\"@/components/ui/button\"' has no exported member 'DropdownMenu'.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L21:3 TS2305 Module '\"@/components/ui/button\"' has no exported member 'DropdownMenu'.",
+          "L22:3 TS2305 Module '\"@/components/ui/button\"' has no exported member 'DropdownMenuContent'.",
+          "L23:3 TS2305 Module '\"@/components/ui/button\"' has no exported member 'DropdownMenuItem'.",
+          "L24:3 TS2305 Module '\"@/components/ui/button\"' has no exported member 'DropdownMenuTrigger'.",
+          "L34:3 TS2305 Module '\"@/components/ui/input\"' has no exported member 'InputWrapper'.",
+          "L48:3 TS2305 Module '\"@/components/ui/tabs\"' has no exported member 'TabsRoot'."
+        ],
+        "not_built": "not built: TS2305 Module '\"@/components/ui/button\"' has no exported member 'DropdownMenu'.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 1,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required table columns, filters, sorting affordances, and tabs are visible, but the tab area looks awkward and slightly mispositioned, making it only decent polish.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "aria-valid-attr-value",
+            "impact": "critical",
+            "nodes": 1,
+            "help": "ARIA attributes must conform to valid values"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_3d5de1f374.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_560fb6f440",
+      "category": "navbar or sidebar navigation",
+      "spec": "Create a travel booking app navbar that includes destination search, links for Stays, Flights, Packages, and Trips, plus wishlist and notifications icons with badges. Make it responsive with a hamburger menu on small screens and include a compact trip-status chip showing an upcoming trip countdown; style it with semantic tokens and dark-mode-friendly colors.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 2,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The navbar is clean but only shows the brand and a few icons, missing the destination search, nav links, badges, hamburger, and trip-status chip.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_560fb6f440.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Suitcase'.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [
+          "L15:3 TS2305 Module '\"lucide-react\"' has no exported member 'Suitcase'."
+        ],
+        "not_built": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Suitcase'.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_4e6b5eef40",
+      "category": "search with filters",
+      "spec": "Make a health records lookup component for clinicians that searches patient charts and filters by department, visit type, and urgency. Display mock patient cards with DOB, last visit, allergies, and current status, and include a loading skeleton state plus a compact layout suitable for dense data entry workflows.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: React is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L72:39 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L73:51 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L74:49 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L75:45 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L76:33 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L78:3 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: React is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: React is not defined\n    at HealthRecordsLookup (http://127.0.0.1:55200/assets/cmp_4e6b5eef40-BitL7zo7.js:60:38)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0.1:5520"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_4e6b5eef40.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The search and filters are present with loading skeletons, but the actual mock patient cards and their key fields are not visible yet.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_4e6b5eef40.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_6559bb2293",
+      "category": "team members list",
+      "spec": "Build a team members list card for a SaaS admin dashboard showing 6 teammates with avatar, name, role, email, last active, and a small availability badge. Include a search input and a status filter dropdown, plus an overflow menu on each row with a destructive \u201cRemove from team\u201d action that opens a confirmation dialog.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 7,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The list is clean and complete except the teammate avatars are missing, so it doesn\u2019t fully meet the spec.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L111:42 TS2322 Type 'Dispatch<SetStateAction<\"offline\" | \"all\" | \"available\" | \"busy\" | \"away\">>' is not assignable to type '(value: string) => void'. Types of parameters 'value' and 'value' are incompatible. Type 'string' is not assignable to type 'SetStateAction<\"offline\" | \"all\" | \"available\" | \""
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "button-name",
+            "impact": "critical",
+            "nodes": 7,
+            "help": "Buttons must have discernible text"
+          }
+        ],
+        "shot": "screenshots/base/cmp_6559bb2293.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All six members and the required search, filter, badges, and row overflow affordances are present in a clean layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_6559bb2293.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_6622e5833e",
+      "category": "empty state",
+      "spec": "Design a \"Connected bank accounts\" page for a fintech dashboard using a clean, dense layout and shadcn/ui components. The main content should show an empty state when no accounts are linked, with steps to connect a bank, a button to add an account, and a small inline help panel for supported institutions.",
+      "base": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required empty-state elements are present with a clean, professional layout and no obvious visual issues.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_6622e5833e.png"
+      },
+      "base_pass": true,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required empty-state elements are present with a clean, well-structured layout and clear add-account/support info.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_6622e5833e.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_526b5818a2",
+      "category": "calendar-ish schedule / agenda list",
+      "spec": "Build an education planner agenda that displays classes, office hours, assignment due dates, and exam prep sessions for the week. Each entry should show the course name, time, instructor, room or meeting link, and a status badge like upcoming, live, or overdue, with mock data rendered in a clean list.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean weekly agenda layout, but it only shows classes and assignments\u2014office hours and exam prep sessions are not visible.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_526b5818a2.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 3,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required agenda entries and details are present in a clean, well-spaced list with clear status badges.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 3,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_526b5818a2.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_74bece3700",
+      "category": "onboarding stepper",
+      "spec": "Create a personal finance onboarding stepper for a budgeting app that helps a new user link accounts and set goals. The component should have 4 steps, include an inline alert if account linking fails, show a savings goal progress meter, and use tabs to switch between linked accounts and budgeting tips.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L11:39 TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+          "L59:18 TS2322 Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'."
+        ],
+        "not_built": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required sections are visible and the layout is clean, with the alert being a non-first-render error state.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_74bece3700.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_78c6cd6bbf",
+      "category": "chat UI",
+      "spec": "Design a fintech relationship-manager chat widget for a banking web app as a standalone React component with mock data. Show a conversation with transaction context, a visible account-risk badge, a small usage/progress meter for \"KYC completion\", and icon-button tooltips for actions like verify identity, share statement, and mute alerts.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Microphone'.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L8:66 TS2305 Module '\"lucide-react\"' has no exported member 'Microphone'."
+        ],
+        "not_built": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Microphone'.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required widget sections are visible, with clean spacing and clear fintech hierarchy.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_78c6cd6bbf.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_528c8b8111",
+      "category": "data table with sorting and filtering",
+      "spec": "Build a single React component for a SaaS admin page that shows a data table of customer accounts with sortable columns for company, plan, seats used, monthly revenue, and last active date, plus a search field and status filter. Use mock data, make the layout dense and compact, and include an empty state when the filters return no results.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The table, search, and status filter are present, but the sortable-column affordance isn\u2019t visible.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L123:12 TS18047 'sortConfig' is possibly 'null'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_528c8b8111.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required table columns, search, and status filter are visible in a compact, polished layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_528c8b8111.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_66a56d135b",
+      "category": "search with filters",
+      "spec": "Create an e-commerce product search panel as one self-contained React component with a keyword search input, category/price/brand filters, and a compact grid of mock product cards showing image placeholder, rating, price, and stock status. Add a loading skeleton state for the results area while the filters/search are being applied, and keep the filters visible in a sticky sidebar on desktop.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS1005 '</' expected.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L153:6 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L372:10 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L373:12 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L385:14 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L399:16 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L403:18 TS17008 JSX element 'Select' has no corresponding closing tag.",
+          "L404:1 TS1005 '</' expected."
+        ],
+        "not_built": "not built: TS1005 '</' expected.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Core search and product cards are present, but the filters are not shown in a desktop sticky sidebar and no loading skeleton state is visible.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "aria-progressbar-name",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "ARIA progressbar nodes must have an accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_66a56d135b.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_531dd2cc10",
+      "category": "analytics dashboard with KPI cards",
+      "spec": "Create a travel operations dashboard for a booking platform with KPI cards for bookings today, occupancy rate, cancellation rate, and average booking value. Include a property list with status badges, action icons with tooltips for contacting hosts and viewing reservations, and a destructive cancel-booking action with confirmation.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: React is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L92:51 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L93:55 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L94:41 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L249:26 TS2322 Type '\"default\" | \"destructive\" | \"success\" | \"warning\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'. Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"g"
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: React is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: React is not defined\n    at TravelOperationsDashboard (http://127.0.0.1:55200/assets/cmp_531dd2cc10-BH-7iLWo.js:80:50)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0."
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_531dd2cc10.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required KPI cards, property statuses, and action affordances are present in a clean, well-spaced dashboard layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_531dd2cc10.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_6da56966eb",
+      "category": "billing history",
+      "spec": "Design a billing history component for a fintech app that lists monthly statements, card charges, and bank transfer receipts in a grouped timeline view. The component should support tabs for Statements, Card, and Transfers, show balance impact and masked account details, and include optimistic UI updates when a user marks an item as disputed.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2305 Module '\"@/components/ui/button\"' has no exported member 'ButtonProps'.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L19:3 TS2305 Module '\"@/components/ui/button\"' has no exported member 'ButtonProps'.",
+          "L50:32 TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+          "L163:11 TS2322 Type '({ id: string; type: string; month: string; amount: number; balanceImpact: number; status: string; description: string; date: string; account: string; } | { id: string; type: string; date: string; amount: number; ... 4 more ...; balanceImpact: number; } | { ...; })[]' is not ass",
+          "L247:25 TS2339 Property 'category' does not exist on type '{ id: string; type: string; month: string; amount: number; balanceImpact: number; status: string; description: string; date: string; account: string; } | { id: string; type: string; date: string; amount: number; ... 4 more ...; balanceImpact",
+          "L249:29 TS2339 Property 'category' does not exist on type '{ id: string; type: string; month: string; amount: number; balanceImpact: number; status: string; description: string; date: string; account: string; } | { id: string; type: string; date: string; amount: number; ... 4 more ...; balanceImpact"
+        ],
+        "not_built": "not built: TS2305 Module '\"@/components/ui/button\"' has no exported member 'ButtonProps'.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 2,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Clean grouped timeline with Statements/Card/Transfers tabs, masked details, balance impact, and dispute affordance visible.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 2,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_6da56966eb.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_7fac971b61",
+      "category": "file upload",
+      "spec": "Create a single education portal component for teachers to upload assignment resources and answer keys. Include tabs for student-facing files and private files, support drag-and-drop plus a browse button, and show a pending/published state on each uploaded item with a disabled publish action until all uploads finish.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The upload area and tabs are present, but there\u2019s no visible uploaded-item status or publish action state to satisfy the full spec.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L64:16 TS2345 Argument of type '(prev: UploadItem[]) => { id: string; name: string; type: string; file: File; pending: boolean; published: boolean; uploadProgress: number; }[]' is not assignable to parameter of type 'SetStateAction<UploadItem[]>'. Type '(prev: UploadItem[]) => { id: string; name: st",
+          "L87:16 TS2345 Argument of type '(prev: UploadItem[]) => { id: string; name: string; type: string; file: File; pending: boolean; published: boolean; uploadProgress: number; }[]' is not assignable to parameter of type 'SetStateAction<UploadItem[]>'. Type '(prev: UploadItem[]) => { id: string; name: st",
+          "L292:35 TS2322 Type 'Dispatch<SetStateAction<\"student\" | \"private\">>' is not assignable to type '(value: string) => void'. Types of parameters 'value' and 'value' are incompatible. Type 'string' is not assignable to type 'SetStateAction<\"student\" | \"private\">'.",
+          "L302:26 TS2322 Type '\"outline\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'.",
+          "L331:26 TS2322 Type '\"outline\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_7fac971b61.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The tabs, upload area, and item statuses are present, but the publish action is not shown disabled while an upload is pending.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_7fac971b61.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_7b86641af4",
+      "category": "notifications panel",
+      "spec": "Create a notifications panel for an education platform that displays assignment feedback, new announcements, graded submissions, and course reminders for students. Show course title, instructor or class name, due date, and unread state, and allow multi-select for archiving several notifications at once.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": false,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [
+          "disallowed import: @/components/ui"
+        ],
+        "tsc_errors": [
+          "L23:8 TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+          "L24:71 TS2305 Module '\"lucide-react\"' has no exported member 'ClockHour3'."
+        ],
+        "not_built": "not built: TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required notification types, metadata, unread states, and multi-select archiving controls are visible in a clean layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_7b86641af4.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_58e7702d52",
+      "category": "error page (404/500)",
+      "spec": "Create a travel booking 404 page for a flight and hotel site with a destination-focused design. Show a missing itinerary or booking code card, a badge for 'expired link', and CTA buttons for search flights and view trips. Include a small set of recommended destinations with mock prices and make the primary actions visibly focusable.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The expired-link notice and destinations are present, but the Search Flights CTA is missing/blank and the primary actions don\u2019t read as complete.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_58e7702d52.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 2,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required 404 travel elements are present with clean spacing and clear destination cards.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          },
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_58e7702d52.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_868679cca0",
+      "category": "team members list",
+      "spec": "Create a team members list for an education platform admin screen with teachers and staff, including avatar, department, courses assigned, and onboarding completion progress. Add a bulk-select checkbox column, a top action to send reminders, and an empty state for new schools with a setup CTA.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "bundler rejected file: [MISSING_EXPORT] \"LucideIcon\" is not exported by \"node_modules/lucide-react/dist/esm/lucide-react.mjs\".",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L24:58 TS2558 Expected 0 type arguments, but got 1.",
+          "L25:64 TS2345 Argument of type 'boolean' is not assignable to parameter of type 'State'.",
+          "L76:25 TS2339 Property 'length' does not exist on type 'State'.",
+          "L77:26 TS2345 Argument of type 'never[]' is not assignable to parameter of type 'SetStateAction<State>'.",
+          "L79:26 TS2345 Argument of type 'string[]' is not assignable to parameter of type 'SetStateAction<State>'.",
+          "L85:12 TS2339 Property 'includes' does not exist on type 'State'.",
+          "L86:16 TS2339 Property 'filter' does not exist on type 'State'.",
+          "L86:23 TS7006 Parameter 'item' implicitly has an 'any' type."
+        ],
+        "not_built": "bundler rejected file: [MISSING_EXPORT] \"LucideIcon\" is not exported by \"node_modules/lucide-react/dist/esm/lucide-react.mjs\".",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The roster is well presented, but the required new-school empty state with setup CTA is not visible.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_868679cca0.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_8fa485713c",
+      "category": "testimonials section",
+      "spec": "Create a testimonials section for a developer tools product that shows 3 technical customer quotes with avatar, name, job title, company, and the specific workflow improvement they saw. Include a compact copyable code-snippet style pull-quote, and ensure the carousel buttons and any links are fully keyboard navigable with visible focus rings.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: useState is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L46:43 TS2304 Cannot find name 'useState'.",
+          "L49:22 TS7006 Parameter 'prev' implicitly has an 'any' type.",
+          "L53:22 TS7006 Parameter 'prev' implicitly has an 'any' type."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: useState is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: useState is not defined\n    at TestimonialsSection (http://127.0.0.1:55200/assets/cmp_8fa485713c-DkG55kJv.js:32:42)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0.1:5"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_8fa485713c.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The section is polished and includes a carousel plus code-snippet pull-quote, but only one testimonial is visible instead of the requested three.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_8fa485713c.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_76c7ed7fa1",
+      "category": "billing history",
+      "spec": "Design a fintech billing history table for a business wallet that shows subscription fees, card charges, and wire transfer fees with columns for transaction date, description, category, amount, and running balance. Add an expandable row details interaction for each transaction and make the layout responsive so it collapses cleanly on small screens.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L8:52 TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+          "L74:43 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L133:16 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L197:17 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead."
+        ],
+        "not_built": "not built: TS2724 '\"lucide-react\"' has no exported member named 'Bank'. Did you mean 'Ban'?",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 2,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The screen shows only the title and summary, with no visible billing table columns or transaction rows.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_76c7ed7fa1.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_8a9e410ddc",
+      "category": "profile card",
+      "spec": "Create a profile card component for a SaaS account owner dashboard showing the user\u2019s avatar, full name, role, company, plan tier, last login, and account status badge. Include quick actions for \u201cEdit profile\u201d and \u201cUpgrade plan,\u201d and make the card keyboard accessible with visible focus states on all interactive elements.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required profile details and actions are visible in a clean, well-spaced card with no obvious layout issues.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L60:18 TS2322 Type '\"success\" | \"warning\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'. Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_8a9e410ddc.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required profile details and actions are present in a clean card layout; keyboard focus states aren\u2019t visible in this static view.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_8a9e410ddc.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_94c5865c1e",
+      "category": "settings page",
+      "spec": "Build a SaaS account settings page for a team collaboration app with sections for profile info, workspace details, and notification preferences, rendered with mock data. Include editable fields for display name, email, timezone, and email/push toggles, plus a save button and inline unsaved-changes state; make it keyboard accessible with visible focus states.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 2,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean layout and sections are present, but the required editable controls, save button, unsaved-changes state, and visible focus states are not shown.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L277:20 TS2322 Type '\"warning\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 404 (File not found)"
+        ],
+        "a11y_violations": [
+          {
+            "id": "button-name",
+            "impact": "critical",
+            "nodes": 2,
+            "help": "Buttons must have discernible text"
+          },
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          }
+        ],
+        "shot": "screenshots/base/cmp_94c5865c1e.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The page is clean and includes the required fields and toggles, but it only shows a saved state rather than an inline unsaved-changes state.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_94c5865c1e.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_95cc89d962",
+      "category": "testimonials section",
+      "spec": "Create a testimonials section for an e-commerce brand page that highlights six customer reviews with product names, purchase dates, star ratings, and a \u201cverified buyer\u201d badge. Add a destructive remove-review action on each card with a confirmation dialog before deletion, and include a small filter row for rating and product category.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": false,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [
+          "disallowed import: @/components/ui"
+        ],
+        "tsc_errors": [
+          "L19:8 TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+          "L89:57 TS2552 Cannot find name 'testimonal'. Did you mean 'testimonial'?"
+        ],
+        "not_built": "not built: TS2307 Cannot find module '@/components/ui' or its corresponding type declarations.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 6,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All six verified reviews, filters, and remove actions are present in a clean layout; the confirmation dialog is an interaction state not shown on first render.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "aria-prohibited-attr",
+            "impact": "serious",
+            "nodes": 6,
+            "help": "Elements must only use permitted ARIA attributes"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_95cc89d962.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_82f69133e8",
+      "category": "modal / dialog flow",
+      "spec": "Build a single React component for a developer tools app that opens a dialog to create a new API key. The dialog should contain name, environment, expiration date, and scope checkboxes, plus a warning badge for write-access scopes; show inline validation errors, a success state with the generated key value, and a copy-to-clipboard button inside the modal.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: useState is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L30:27 TS2304 Cannot find name 'useState'.",
+          "L31:27 TS2304 Cannot find name 'useState'.",
+          "L37:31 TS2304 Cannot find name 'useState'.",
+          "L38:37 TS2304 Cannot find name 'useState'.",
+          "L39:43 TS2304 Cannot find name 'useState'.",
+          "L40:35 TS2304 Cannot find name 'useState'.",
+          "L82:14 TS7006 Parameter 'prev' implicitly has an 'any' type.",
+          "L85:31 TS7006 Parameter 's' implicitly has an 'any' type."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: useState is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: useState is not defined\n    at ApiKeyDialog (http://127.0.0.1:55200/assets/cmp_82f69133e8-DomAn7KM.js:17:26)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0.1:55200/as"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_82f69133e8.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "The visible trigger button is present and cleanly styled, with no visible layout issues.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_82f69133e8.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_96fb2ff427",
+      "category": "checkout form",
+      "spec": "Build a health and wellness appointment checkout form for booking a telehealth visit with mock data. Include patient details, insurance information, appointment time selection, and a compact cost breakdown with copay and remaining balance; show error and disabled states for missing required fields.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS1005 '</' expected.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L177:6 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L178:8 TS17008 JSX element 'Card' has no corresponding closing tag.",
+          "L184:10 TS17008 JSX element 'CardContent' has no corresponding closing tag.",
+          "L186:14 TS17008 JSX element 'form' has no corresponding closing tag.",
+          "L425:16 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L426:1 TS1005 '</' expected."
+        ],
+        "not_built": "not built: TS1005 '</' expected.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The form and cost breakdown are present, but there\u2019s no visible required-field error state, only a disabled submit button.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_96fb2ff427.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_9ae65c1e7c",
+      "category": "command palette-like searchable list",
+      "spec": "Create a searchable command palette for an e-commerce inventory tool that lets staff jump to products, variants, and warehouses. Add tabs to switch between Products, Orders, and Returns, and show low-stock progress meters inline for products with remaining inventory.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: useState is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L59:41 TS2304 Cannot find name 'useState'.",
+          "L60:37 TS2304 Cannot find name 'useState'.",
+          "L123:22 TS2322 Type '\"outline\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'.",
+          "L168:22 TS2322 Type '\"outline\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'.",
+          "L210:22 TS2322 Type '\"outline\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: useState is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: useState is not defined\n    at CommandPalette (http://127.0.0.1:55200/assets/cmp_9ae65c1e7c-WhUGvCv3.js:102:40)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0.1:55200"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_9ae65c1e7c.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The layout is clean, but it does not visibly show the required tabs, searchable command palette, or inline low-stock meters.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_9ae65c1e7c.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_96a8061c12",
+      "category": "feature grid",
+      "spec": "Create a project management feature grid for a team workspace settings page that shows premium add-ons like advanced permissions, audit logs, guest access, workflow automations, and custom branding, each with a description, scope, and current plan compatibility. Include a loading skeleton state, and add a small inline alert warning that one feature requires admin approval before activation.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: React is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L81:37 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L83:3 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: React is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: React is not defined\n    at ProjectManagementFeatureGrid (http://127.0.0.1:55200/assets/cmp_96a8061c12-CgapwA2s.js:57:36)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_96a8061c12.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required structure is present in a clean loading state, including the admin-approval alert and feature-grid skeletons.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_96a8061c12.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_a05e6c948e",
+      "category": "testimonials section",
+      "spec": "Implement a testimonials section for a B2B workflow automation product with mock testimonials from operations managers, founders, and admins. The component should present a spacious, modern grid of cards with company size, use case, and measurable outcome text, plus a featured callout and a destructive action to remove a testimonial with confirmation before proceeding.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: useState is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L64:57 TS2304 Cannot find name 'useState'.",
+          "L65:55 TS2304 Cannot find name 'useState'."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: useState is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: useState is not defined\n    at TestimonialsSection (http://127.0.0.1:55200/assets/cmp_a05e6c948e-BWissIiq.js:54:56)\n    at renderWithHooks (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:3847:21)\n    at updateFunctionComponent (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5237:15)\n    at beginWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:5671:279)\n    at performUnitOfWork (http://127.0.0.1:55200/assets/index-Ci99BPwc.js:8155:14)\n    at workLoopSync (http://127.0.0.1:5"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_a05e6c948e.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required testimonial elements are visible, including featured callout, outcome details, and delete affordances, with a clean spacious layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_a05e6c948e.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_ab1e90b559",
+      "category": "checkout form",
+      "spec": "Implement a fintech funding checkout form for adding money to a business wallet, with amount input, source account selector, destination wallet, and optional memo. Display a balance/usage meter for remaining transfer allowance, and include a disabled submit state until a valid amount is entered.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 2,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The form has the required fields and allowance meter, but there is no visible submit button/state for transferring funds.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L54:20 TS2345 Argument of type 'boolean | \"\"' is not assignable to parameter of type 'SetStateAction<boolean>'. Type '\"\"' is not assignable to type 'SetStateAction<boolean>'.",
+          "L230:16 TS2322 Type '\"info\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "button-name",
+            "impact": "critical",
+            "nodes": 2,
+            "help": "Buttons must have discernible text"
+          }
+        ],
+        "shot": "screenshots/base/cmp_ab1e90b559.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required funding checkout elements are visible, and the layout is clean with a clearly disabled submit button state.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_ab1e90b559.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_a4f4fbc4ce",
+      "category": "billing history",
+      "spec": "Build a Billing History table for a media subscription product that shows recurring charges, upgrade prorations, coupon discounts, invoice totals, and payment method for the last 12 months. Include compact spacing, clear empty/loading/error states, and use shadcn/ui elements only with mock data rendered inside a single self-contained React component.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": false,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2307 Cannot find module 'date-fns' or its corresponding type declarations.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [
+          "disallowed import: date-fns"
+        ],
+        "tsc_errors": [
+          "L9:24 TS2307 Cannot find module 'date-fns' or its corresponding type declarations.",
+          "L229:35 TS18048 'entry.discount' is possibly 'undefined'."
+        ],
+        "not_built": "not built: TS2307 Cannot find module 'date-fns' or its corresponding type declarations.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The layout is clean, but the screenshot is stuck on a loading skeleton and does not visibly show the billing history table data the spec calls for.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_a4f4fbc4ce.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_9c3b14d493",
+      "category": "calendar-ish schedule / agenda list",
+      "spec": "Build a personal productivity agenda list for a calendar page that combines focus blocks, reminders, tasks, and recurring events. Each item should show start/end time, category, notes preview, optional assignee, and pill badges for type and priority, with a mobile-first layout and clear empty state when there are no items.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": 4,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The list is clean, but the type/priority badges are not rendered as pills and the empty-state requirement isn\u2019t shown.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L270:20 TS2322 Type '\"outline\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "button-name",
+            "impact": "critical",
+            "nodes": 4,
+            "help": "Buttons must have discernible text"
+          }
+        ],
+        "shot": "screenshots/base/cmp_9c3b14d493.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required agenda item types and metadata are visible in a clean, well-spaced list with clear time and badge hierarchy.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_9c3b14d493.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_b5eaeb63f5",
+      "category": "chat UI",
+      "spec": "Build a patient intake chat screen for a health portal that lets a care coordinator exchange messages with a patient about appointment prep and medication instructions. Include a consent reminder banner, attachment previews, a read receipt state, and a mobile-first layout that collapses the sidebar into a simple thread view.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": false,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS1005 '</' expected.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [
+          "disallowed import: @/components/ui",
+          "disallowed import: @/types/chat"
+        ],
+        "tsc_errors": [
+          "L121:6 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L186:8 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L295:10 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L306:12 TS17008 JSX element 'div' has no corresponding closing tag.",
+          "L405:1 TS1005 '</' expected.",
+          "L405:1 TS1005 '}' expected."
+        ],
+        "not_built": "not built: TS1005 '</' expected.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 4,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required chat elements are visible, with clean spacing and a polished mobile-style thread layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 4,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_b5eaeb63f5.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_91800b5988",
+      "category": "kanban card / board column",
+      "spec": "Build a single education workflow column titled \"Ready for Review\" for assignment submissions. Cards should include student name, assignment title, submitted time, plagiarism/check status badge, and a reviewer note preview, with a tidy, airy layout and an action to request revision.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean airy column with required cards and actions, but the submitted time is not shown as text.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L83:17 TS2322 Type '\"destructive\" | \"secondary\" | \"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'. Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | nul"
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_91800b5988.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required card fields and the request revision action are visible in a clean, airy single-column review layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_91800b5988.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_ce96087b6a",
+      "category": "onboarding stepper",
+      "spec": "Make a health and wellness platform onboarding stepper for new patients enrolling in a program with 4 steps: goals, medical history, preferred contact method, and consent. Use a clean airy layout with mock inputs, a step summary sidebar, and a confirmation screen for submitting sensitive information.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The 4-step onboarding summary is present, but the required confirmation screen/submit affordance isn\u2019t visible and the current step layout feels a bit rough.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_ce96087b6a.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The onboarding flow and summary are present, but the required confirmation screen for sensitive-info submission is not visible.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_ce96087b6a.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_bf9e4af6f0",
+      "category": "command palette-like searchable list",
+      "spec": "Implement a searchable patient list for a health clinic operations screen, using mock data with patient name, age, appointment time, provider, and triage status. Include inline validation errors for missing required filters, plus a compact responsive layout that works well on narrow screens.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean searchable patient list is present, but the required inline validation errors are not visible in the rendered state.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L178:37 TS2322 Type '\"primary\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/cmp_bf9e4af6f0.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Clean searchable patient table with the required patient fields and a compact responsive layout; validation appears supported though no error state is currently shown.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_bf9e4af6f0.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "cmp_b1c19071d5",
+      "category": "file upload",
+      "spec": "Create a file upload component for an e-commerce seller portal that lets merchants upload product photos for a new listing. Include a main image uploader, a sortable thumbnail gallery with optimistic reordering after drag-and-drop, inline error states for unsupported files, and keyboard-accessible controls with visible focus states for all actions.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": false,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2307 Cannot find module 'react-dropzone' or its corresponding type declarations.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [
+          "disallowed import: react-dropzone"
+        ],
+        "tsc_errors": [
+          "L10:29 TS2307 Cannot find module 'react-dropzone' or its corresponding type declarations."
+        ],
+        "not_built": "not built: TS2307 Cannot find module 'react-dropzone' or its corresponding type declarations.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "The component shows the main uploader, sortable gallery, and keyboard guidance, but there are visible broken image placeholders and some rough spacing.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/cmp_b1c19071d5.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "cmp_ae57f7b4e3",
+      "category": "notifications panel",
+      "spec": "Create a notifications panel for an e-commerce merchant portal showing order, payment, and return updates. Use mock data with customer name, order number, time, and badges for statuses such as \"Paid\", \"Refunded\", and \"Action needed\"; include an inline toast-like alert at the top when a notification is marked as resolved.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": false,
+          "acceptable": true
+        },
+        "a11y_critical": 4,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "Clean notification list with the required merchant order/payment/return entries and status badges; the resolved toast is an interaction state not shown on first render.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L97:18 TS2322 Type '\"success\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'.",
+          "L109:18 TS2322 Type '\"warning\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "button-name",
+            "impact": "critical",
+            "nodes": 4,
+            "help": "Buttons must have discernible text"
+          }
+        ],
+        "shot": "screenshots/base/cmp_ae57f7b4e3.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 6,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The panel and notification rows are present, but the required inline resolved toast/alert is not visible on this render.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "label-content-name-mismatch",
+            "impact": "serious",
+            "nodes": 6,
+            "help": "Elements must have their visible text as part of their accessible name"
+          }
+        ],
+        "shot": "screenshots/teacher/cmp_ae57f7b4e3.png"
+      },
+      "teacher_pass": false
+    }
+  ],
+  "judge_usage": {
+    "model": "gpt-5.4-mini",
+    "calls": 86,
+    "cache_hits": 0,
+    "input_tokens": 153694,
+    "output_tokens": 14881
+  },
+  "elapsed_s": 55.0
+}

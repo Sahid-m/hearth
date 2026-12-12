@@ -10,3 +10,4 @@ bench/workdir/
 *.log
 *.bak-hearth
 docs/design-ref/
+evals/results/*/screenshots/

@@ -1,0 +1,471 @@
+{
+  "kind": "component",
+  "adapter_id": "baseline-dev",
+  "adapter_path": null,
+  "n": 6,
+  "judge_model": "gpt-5.4-mini",
+  "base_model": "helper",
+  "ts": 1797088421.769037,
+  "sides": [
+    "base",
+    "teacher"
+  ],
+  "passed": false,
+  "reason": "no candidate examined",
+  "gate_mode": "relative",
+  "rel_threshold": 0.9,
+  "threshold_abs": 0.6,
+  "threshold": 0.6,
+  "ratio_to_teacher": null,
+  "candidate": null,
+  "base": {
+    "n": 6,
+    "pass_rate": 0.1667,
+    "static_rate": 0.8333,
+    "compile_rate": 0.3333,
+    "render_rate": 0.5,
+    "a11y_clean_rate": 0.5,
+    "acceptable_rate": 0.1667,
+    "meets_spec_rate": 0.1667,
+    "mean_polish": 3.67,
+    "mean_a11y_serious": 0,
+    "judge_errors": 0,
+    "gen_errors": 0,
+    "latency_p50_ms": null
+  },
+  "teacher": {
+    "n": 6,
+    "pass_rate": 0.6667,
+    "static_rate": 1.0,
+    "compile_rate": 0.8333,
+    "render_rate": 0.8333,
+    "a11y_clean_rate": 0.8333,
+    "acceptable_rate": 0.6667,
+    "meets_spec_rate": 0.6667,
+    "mean_polish": 4,
+    "mean_a11y_serious": 0.6,
+    "judge_errors": 0,
+    "gen_errors": 0,
+    "latency_p50_ms": null
+  },
+  "pass_rate": null,
+  "base_pass_rate": 0.1667,
+  "teacher_pass_rate": 0.6667,
+  "latency_p50_ms": {
+    "candidate": null,
+    "base": null
+  },
+  "error": null,
+  "timings": {
+    "generate_s": 0.0,
+    "tsc_s": 1.2,
+    "build_s": 0.6,
+    "render_s": 3.9,
+    "judge_s": 33.9
+  },
+  "examples": [
+    {
+      "id": "sample-pricing",
+      "category": "pricing",
+      "spec": "A pricing section with three tiers (Starter, Pro, Enterprise) as cards, a monthly/annual switch that updates prices, a 'Most popular' badge on Pro, feature lists with check icons and a CTA button per tier.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: useState is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L13:35 TS2304 Cannot find name 'useState'.",
+          "L130:19 TS2322 Type '\"primary\"' is not assignable to type '\"link\" | \"default\" | \"destructive\" | \"secondary\" | \"outline\" | \"ghost\" | null | undefined'."
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: useState is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: useState is not defined\n    at PricingSection (http://127.0.0.1:55341/assets/sample-pricing-BF4ByRkF.js:12:34)\n    at renderWithHooks (http://127.0.0.1:55341/assets/index-CrDamcn3.js:3824:21)\n    at updateFunctionComponent (http://127.0.0.1:55341/assets/index-CrDamcn3.js:5214:15)\n    at beginWork (http://127.0.0.1:55341/assets/index-CrDamcn3.js:5648:279)\n    at performUnitOfWork (http://127.0.0.1:55341/assets/index-CrDamcn3.js:8132:14)\n    at workLoopSync (http://127.0.0.1:55341/"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/sample-pricing.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All three pricing tiers, the monthly/annual toggle, Pro badge, feature lists, and CTAs are present in a clean layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/sample-pricing.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "sample-settings",
+      "category": "settings",
+      "spec": "An account settings form: name and email inputs with labels, a bio textarea, a notification preferences group with three switches, a theme radio group (light, dark, system) and Save/Cancel buttons. Show inline validation for an invalid email.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The form is clean and complete, but the required inline invalid-email validation is not shown.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L158:37 TS2322 Type 'Dispatch<SetStateAction<\"light\" | \"dark\" | \"system\">>' is not assignable to type '(value: string) => void'. Types of parameters 'value' and 'value' are incompatible. Type 'string' is not assignable to type 'SetStateAction<\"light\" | \"dark\" | \"system\">'."
+        ],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/sample-settings.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 1,
+        "polish": 4,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "Clean, well-structured form, but it does not show the required inline invalid-email validation state.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 1,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          }
+        ],
+        "shot": "screenshots/teacher/sample-settings.png"
+      },
+      "teacher_pass": false
+    },
+    {
+      "id": "sample-table",
+      "category": "table",
+      "spec": "A team members table with avatar, name, email, role badge and status, a search input that filters rows, and a dropdown menu per row with Edit, Change role and Remove actions.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": false
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 3,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "The table and search are present, but the role/status are plain text rather than badges and the row actions are only implied by the ellipsis.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/sample-table.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 2,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required table fields, search input, and per-row menu triggers are visible in a clean, polished layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [
+          {
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodes": 2,
+            "help": "Elements must meet minimum color contrast ratio thresholds"
+          }
+        ],
+        "shot": "screenshots/teacher/sample-table.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "sample-dashboard",
+      "category": "dashboard",
+      "spec": "A dashboard overview: four KPI stat cards (revenue, active users, churn, MRR) with trend indicators, a progress card for the monthly goal, and a recent activity list.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": false,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2307 Cannot find module '@/components/ui/stat-card' or its corresponding type declarations.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [
+          "disallowed import: @/components/ui/stat-card"
+        ],
+        "tsc_errors": [
+          "L4:26 TS2307 Cannot find module '@/components/ui/stat-card' or its corresponding type declarations.",
+          "L140:14 TS2322 Type '\"warning\"' is not assignable to type '\"default\" | \"destructive\" | null | undefined'."
+        ],
+        "not_built": "not built: TS2307 Cannot find module '@/components/ui/stat-card' or its corresponding type declarations.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All four KPI cards, the monthly progress card, and the recent activity list are present with clean spacing and hierarchy.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/sample-dashboard.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "sample-dialog",
+      "category": "dialog",
+      "spec": "An 'Invite teammates' card whose button opens a dialog with an email input, a role select (Admin, Member, Viewer), a checkbox to send a welcome email and Invite/Cancel actions.",
+      "base": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "did not render: ReferenceError: React is not defined",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [
+          "L12:29 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L13:27 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L14:51 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L15:43 TS2686 'React' refers to a UMD global, but the current file is a module. Consider adding an import instead.",
+          "L74:17 TS2322 Type 'Dispatch<SetStateAction<boolean>>' is not assignable to type '(checked: CheckedState) => void'. Types of parameters 'value' and 'checked' are incompatible. Type 'CheckedState' is not assignable to type 'SetStateAction<boolean>'. Type '\"indeterminate\"' is not assignable to type 'S"
+        ],
+        "not_built": null,
+        "render_status": "boundary",
+        "runtime_errors": [
+          "boundary: ReferenceError: React is not defined"
+        ],
+        "console_errors": [
+          "ReferenceError: React is not defined\n    at InviteTeammatesCard (http://127.0.0.1:55341/assets/sample-dialog-D_EFbxH_.js:44:28)\n    at renderWithHooks (http://127.0.0.1:55341/assets/index-CrDamcn3.js:3824:21)\n    at updateFunctionComponent (http://127.0.0.1:55341/assets/index-CrDamcn3.js:5214:15)\n    at beginWork (http://127.0.0.1:55341/assets/index-CrDamcn3.js:5648:279)\n    at performUnitOfWork (http://127.0.0.1:55341/assets/index-CrDamcn3.js:8132:14)\n    at workLoopSync (http://127.0.0.1:55341"
+        ],
+        "a11y_violations": [],
+        "shot": "screenshots/base/sample-dialog.png"
+      },
+      "base_pass": false,
+      "teacher": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "The invite teammates card and trigger button are present with a clean, professional layout.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/teacher/sample-dialog.png"
+      },
+      "teacher_pass": true
+    },
+    {
+      "id": "sample-auth",
+      "category": "auth",
+      "spec": "A sign-in card with email and password inputs, a show/hide password toggle, a 'Remember me' checkbox, a primary Sign in button, social sign-in buttons for GitHub and Google, and a link to create an account.",
+      "base": {
+        "pass": true,
+        "checks": {
+          "static": true,
+          "compiles": true,
+          "renders": true,
+          "a11y_clean": true,
+          "acceptable": true
+        },
+        "a11y_critical": 0,
+        "a11y_serious": 0,
+        "polish": 4,
+        "meets_spec": true,
+        "judge_error": false,
+        "reason": "All required sign-in elements are visible and the layout looks clean and professional.",
+        "gen_error": false,
+        "finish": "reused",
+        "static_problems": [],
+        "tsc_errors": [],
+        "not_built": null,
+        "render_status": "ready",
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": "screenshots/base/sample-auth.png"
+      },
+      "base_pass": true,
+      "teacher": {
+        "pass": false,
+        "checks": {
+          "static": true,
+          "compiles": false,
+          "renders": false,
+          "a11y_clean": false,
+          "acceptable": false
+        },
+        "a11y_critical": null,
+        "a11y_serious": null,
+        "polish": null,
+        "meets_spec": false,
+        "judge_error": false,
+        "reason": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Github'.",
+        "gen_error": false,
+        "finish": "stop",
+        "static_problems": [],
+        "tsc_errors": [
+          "L11:10 TS2305 Module '\"lucide-react\"' has no exported member 'Github'.",
+          "L11:37 TS2724 '\"lucide-react\"' has no exported member named 'Chrome'. Did you mean 'Home'?"
+        ],
+        "not_built": "not built: TS2305 Module '\"lucide-react\"' has no exported member 'Github'.",
+        "render_status": null,
+        "runtime_errors": [],
+        "console_errors": [],
+        "a11y_violations": [],
+        "shot": null
+      },
+      "teacher_pass": false
+    }
+  ],
+  "judge_usage": {
+    "model": "gpt-5.4-mini",
+    "calls": 8,
+    "cache_hits": 0,
+    "input_tokens": 9974,
+    "output_tokens": 982
+  },
+  "elapsed_s": 39.7
+}
