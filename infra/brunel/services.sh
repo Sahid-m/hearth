@@ -16,7 +16,7 @@ load_env() {
   fi
   # shellcheck source=/dev/null
   . "$HEARTH_RT/env.sh"
-  mkdir -p "$HEARTH_RT/logs"
+  mkdir -p "$HEARTH_RT/logs" "$HEARTH_RT/tmp/tmux"
 }
 
 service_module() {
@@ -71,7 +71,7 @@ status_one() {
     printf '%-14s tmux=stopped' "$session"
   fi
   case "$svc" in
-    vllm) port=8000 ;;
+    vllm) port=$(cat "$HEARTH_RT/config/vllm-port" 2>/dev/null || echo 8000) ;;
     gateway) port=8787 ;;
     api) port=8789 ;;
     engine) port=8790 ;;

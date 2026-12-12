@@ -22,7 +22,6 @@ export HF_HOME="$HEARTH_RT/hf"
 export HF_HUB_CACHE="$HEARTH_RT/hf/hub"
 export HF_XET_CACHE="$HEARTH_RT/cache/hf-xet"
 export HF_DATASETS_CACHE="$HEARTH_RT/hf/datasets"
-export TRANSFORMERS_CACHE="$HEARTH_RT/hf/transformers"
 export VLLM_CACHE_ROOT="$HEARTH_RT/cache/vllm"
 export TRITON_CACHE_DIR="$HEARTH_RT/cache/triton"
 export TORCH_EXTENSIONS_DIR="$HEARTH_RT/cache/torch-extensions"
@@ -32,7 +31,11 @@ export TORCHINDUCTOR_CACHE_DIR="$HEARTH_RT/cache/torchinductor"
 export FLASHINFER_CACHE_DIR="$HEARTH_RT/cache/flashinfer"
 export CUDA_CACHE_PATH="$HEARTH_RT/cache/cuda"
 export TMPDIR="$HEARTH_RT/tmp"
+export TMUX_TMPDIR="$HEARTH_RT/tmp/tmux"
 export HEARTH_BASE_MODEL="${HEARTH_BASE_MODEL:-Qwen/Qwen3-4B-Instruct-2507}"
+if [ -f "$HEARTH_RT/config/vllm.env" ]; then
+  . "$HEARTH_RT/config/vllm.env"
+fi
 if [ -f "$HEARTH_RT/.hearth.env" ]; then
   chmod 600 "$HEARTH_RT/.hearth.env" 2>/dev/null || true
   . "$HEARTH_RT/.hearth.env"
@@ -41,7 +44,7 @@ ENVEOF
 # shellcheck source=/dev/null
 . "$HEARTH_RT/env.sh"
 
-mkdir -p "$HEARTH_RT"/{bin,tmp,logs,cache/uv,cache/pip,cache/xdg,cache/vllm,cache/triton,cache/torchinductor,cache/flashinfer,cache/cuda,cache/hf-xet,cache/torch-extensions,cache/numba,cache/matplotlib,python,hf,config,data-home}
+mkdir -p "$HEARTH_RT"/{bin,tmp,logs,cache/uv,cache/pip,cache/xdg,cache/vllm,cache/triton,cache/torchinductor,cache/flashinfer,cache/cuda,cache/hf-xet,cache/torch-extensions,cache/numba,cache/matplotlib,python,hf,config,data-home,tmp/tmux}
 
 if [ ! -x "$HEARTH_RT/bin/uv" ] || ! "$HEARTH_RT/bin/uv" --version 2>/dev/null | grep -q "uv $UV_VERSION"; then
   echo "Installing uv $UV_VERSION under $HEARTH_RT/bin"

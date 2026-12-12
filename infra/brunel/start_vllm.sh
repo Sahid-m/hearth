@@ -9,23 +9,64 @@ fi
 # shellcheck source=/dev/null
 . "$HEARTH_RT/env.sh"
 
-PORT=${HEARTH_VLLM_PORT:-8000}
+REQUESTED_PORT=${HEARTH_VLLM_PORT:-}
+STORED_PORT=$(cat "$HEARTH_RT/config/vllm-port" 2>/dev/null || true)
+if [ -n "$REQUESTED_PORT" ]; then
+  PORT=$REQUESTED_PORT
+elif [ -n "$STORED_PORT" ]; then
+  PORT=$STORED_PORT
+else
+  PORT=8000
+fi
 SESSION=${HEARTH_VLLM_TMUX_SESSION:-hearth-vllm}
 MODEL=${HEARTH_BASE_MODEL:-Qwen/Qwen3-4B-Instruct-2507}
 MAX_LEN=${HEARTH_MAX_MODEL_LEN:-32768}
 GPU_UTIL=${HEARTH_GPU_MEMORY_UTILIZATION:-0.85}
 
+port_in_use() {
+  ss -ltnH "sport = :$1" 2>/dev/null | grep -q .
+}
+
+write_vllm_env() {
+  cat > "$HEARTH_RT/config/vllm.env" <<EOFENV
+export HEARTH_VLLM_PORT="$PORT"
+export HEARTH_VLLM_URL="http://127.0.0.1:$PORT"
+export HEARTH_VLLM_BASE_URL="http://127.0.0.1:$PORT"
+EOFENV
+}
+
+mkdir -p "$HEARTH_RT/config"
 if curl -fsS -m 3 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
   echo "vLLM already healthy on 127.0.0.1:$PORT"
+  printf '%s\n' "$PORT" > "$HEARTH_RT/config/vllm-port"
+  write_vllm_env
   exit 0
 fi
+
+if port_in_use "$PORT"; then
+  if [ -n "$REQUESTED_PORT" ]; then
+    echo "Requested vLLM port $PORT is already occupied" >&2
+    exit 1
+  fi
+  echo "Port $PORT is occupied; selecting a high loopback port" >&2
+  PORT=18000
+  while port_in_use "$PORT" && [ "$PORT" -lt 18020 ]; do
+    PORT=$((PORT + 1))
+  done
+  if port_in_use "$PORT"; then
+    echo "No free fallback vLLM port in 18000-18020" >&2
+    exit 1
+  fi
+fi
+printf '%s\n' "$PORT" > "$HEARTH_RT/config/vllm-port"
+write_vllm_env
 
 if tmux has-session -t "$SESSION" 2>/dev/null; then
   echo "Existing $SESSION tmux session is unhealthy; restarting it"
   tmux kill-session -t "$SESSION"
 fi
 
-mkdir -p "$HEARTH_RT/logs"
+mkdir -p "$HEARTH_RT/logs" "$HEARTH_RT/tmp/tmux"
 cat > "$HEARTH_RT/run-vllm.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
