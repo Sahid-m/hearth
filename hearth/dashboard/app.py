@@ -38,7 +38,7 @@ SOURCES: dict[str, tuple[str, str]] = {
 }
 
 AGENTS = [("claude-code", "Claude Code"), ("codex", "Codex"), ("opencode", "OpenCode")]
-AGENT_LABEL = dict(AGENTS) | {"claude": "Claude Code", "bench": "Bench", "gateway": "Gateway", "unknown": "Unknown"}
+AGENT_LABEL = dict(AGENTS) | {"claude": "Claude Code", "bench": "Bench", "gateway": "Gateway", "unknown": "Other"}
 N_GPUS = 8
 SHADOW_PREFIX = '{"shadow": true'  # gateway shadow evaluations: not user traffic, kept out of the feed
 
@@ -70,12 +70,40 @@ async def fetch_source(client: httpx.AsyncClient, name: str, params: dict | None
         return {"ok": False, "error": type(e).__name__, "data": None}
 
 
-async def fetch_all(since: float | None = None) -> dict[str, dict]:
+LIVE_SOURCES = [n for n in SOURCES if n != "bench"]  # bench is fetched per run group, only for the Bench view
+DEFAULT_BENCH_GROUP = "opencode-r2-mini"
+
+
+async def fetch_all(since: float | None = None, names: list[str] | None = None) -> dict[str, dict]:
+    names = names or LIVE_SOURCES
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
         results = await asyncio.gather(*(
             fetch_source(client, n, {"since": since} if (n == "ledger" and since is not None) else None)
-            for n in SOURCES))
-    return dict(zip(SOURCES, results))
+            for n in names))
+    return dict(zip(names, results))
+
+
+def choose_bench_group(groups: list[str], requested: str | None = None) -> str | None:
+    """requested (if it exists) > HEARTH_DASH_BENCH_GROUP > opencode-r2-mini > newest (None = API default)."""
+    import os
+    for cand in (requested, os.environ.get("HEARTH_DASH_BENCH_GROUP"), DEFAULT_BENCH_GROUP):
+        if cand and cand in groups:
+            return cand
+    return groups[0] if groups else None
+
+
+async def fetch_bench(requested: str | None = None) -> tuple[dict, list[str], str | None]:
+    """(raw bench source, available groups newest first, chosen group)."""
+    async with httpx.AsyncClient(timeout=TIMEOUT) as client:
+        try:
+            r = await client.get(_base("api") + "/v1/bench/groups")
+            r.raise_for_status()
+            groups = [g.get("run_group") for g in _rows(r.json()) if g.get("run_group")]
+        except (httpx.HTTPError, ValueError):
+            groups = []
+        chosen = choose_bench_group(groups, requested)
+        src = await fetch_source(client, "bench", {"run_group": chosen} if chosen else None)
+    return src, groups, chosen
 
 
 # ---------------------------------------------------------------- normalisation (pure, unit-tested)
@@ -223,6 +251,7 @@ def build_hero(ledger: dict | None, tasks: list[dict], calls: list[dict], since:
         n_calls = int(_num(ledger.get("gateway_calls")))
         n_local = int(_num(ledger.get("gateway_local")))
         n_fallback = int(_num(ledger.get("gateway_fallback")))
+        usd_spent = _num(ledger.get("gateway_usd_spent"))
         gpu_usd = _num(ledger.get("gpu_usd_cost"))
         gpu_s = _num(ledger.get("gpu_seconds"))
         net = _pick(ledger, "net_usd_saved", default=d_usd + r_usd - gpu_usd)
@@ -236,6 +265,7 @@ def build_hero(ledger: dict | None, tasks: list[dict], calls: list[dict], since:
         n_calls = len(today_calls)
         n_local = sum(1 for c in today_calls if c.get("route") == "local")
         n_fallback = sum(1 for c in today_calls if c.get("route") == "fallback")
+        usd_spent = sum(_num(c.get("usd")) for c in today_calls)
         gpu_s = sum(_num(t.get("gpu_seconds")) for t in today_tasks)
         gpu_usd = pricing.gpu_cost(gpu_s)
         net = d_usd + r_usd - gpu_usd
@@ -245,6 +275,11 @@ def build_hero(ledger: dict | None, tasks: list[dict], calls: list[dict], since:
         "tokens_saved": d_tok + r_tok,
         "delegate": {"usd": d_usd, "tokens": d_tok, "n": d_n},
         "replace": {"usd": r_usd, "tokens": r_tok, "n_local": n_local, "n_fallback": n_fallback, "n_calls": n_calls},
+        "metered": {"calls": n_calls, "usd": usd_spent,
+                    "tokens": int(sum(_num(c.get("input_tokens")) + _num(c.get("output_tokens"))
+                                      + _num(c.get("cache_read_tokens")) + _num(c.get("cache_write_tokens"))
+                                      for c in today_calls)),
+                    "models": sorted({str(c.get("model")) for c in today_calls if c.get("model")})},
         "gpu_usd": gpu_usd,
         "gpu_seconds": gpu_s,
         "from_ledger": bool(ledger),
@@ -415,17 +450,18 @@ def build_gpus(gpus: list[dict] | None, jobs: list[dict]) -> list[dict]:
 
 
 def build_adapters(adapters: list[dict]) -> list[dict]:
-    order = {"live": 0, "passed": 1, "candidate": 2, "failed": 3, "retired": 4}
+    """Normalised adapters, strongest specialist-vs-base multiplier first."""
     out = []
     for a in adapters:
+        exam, base = _pick(a, "exam_pass_rate"), _pick(a, "base_pass_rate")
         out.append({
             "id": a.get("id"), "kind": a.get("kind") or "other", "status": a.get("status") or "candidate",
             "base": a.get("base") or "", "n_train": int(_num(a.get("n_train"))), "n_test": int(_num(a.get("n_test"))),
-            "exam": _pick(a, "exam_pass_rate"), "teacher": _pick(a, "teacher_pass_rate"),
-            "base_rate": _pick(a, "base_pass_rate"), "threshold": _pick(a, "threshold"), "ts": _num(a.get("ts")),
+            "exam": exam, "teacher": _pick(a, "teacher_pass_rate"),
+            "base_rate": base, "threshold": _pick(a, "threshold"), "ts": _num(a.get("ts")),
+            "multiplier": (exam / base) if (exam is not None and base) else None,
         })
-    # newest per (kind, status) first, live first
-    out.sort(key=lambda r: (order.get(r["status"], 9), -r["ts"]))
+    out.sort(key=lambda r: (r["multiplier"] is None, -(r["multiplier"] or 0), -r["ts"]))
     return out
 
 
@@ -434,17 +470,17 @@ def _tokens(r: dict) -> int:
                + _num(r.get("cache_read_tokens")) + _num(r.get("cache_write_tokens")))
 
 
-def build_bench(rows: list[dict]) -> dict | None:
+def build_bench(rows: list[dict], prefer: str | None = None) -> dict | None:
     rows = [r for r in rows if r.get("run_group") and r.get("agent") and r.get("mode")]
     if not rows:
         return None
     latest: dict[str, float] = {}
     for r in rows:
         latest[r["run_group"]] = max(latest.get(r["run_group"], 0), _num(r.get("ts")))
-    # prefer the newest group that has both modes
+    # the requested group if present, else the newest group that has both modes
     groups = sorted(latest, key=lambda g: latest[g], reverse=True)
-    group = next((g for g in groups if {"baseline", "hearth"} <= {r["mode"] for r in rows if r["run_group"] == g}),
-                 groups[0])
+    group = prefer if prefer in latest else next(
+        (g for g in groups if {"baseline", "hearth"} <= {r["mode"] for r in rows if r["run_group"] == g}), groups[0])
     grows = [r for r in rows if r["run_group"] == group]
     agents = []
     order = [a for a, _ in AGENTS]
@@ -499,7 +535,15 @@ def build_bench(rows: list[dict]) -> dict | None:
         agents.append({"agent": agent, "label": AGENT_LABEL.get(agent, agent), "baseline": b, "hearth": h,
                        "usd_reduction": pct("usd"), "token_reduction": pct("tokens"), "tasks": len(tasks_both),
                        "per_task": per_task})
-    return {"group": group, "ts": latest[group], "agents": agents}
+    # Highlights: the strongest per-task wins where Hearth stayed correct (every hearth run passed).
+    wins = []
+    for a in agents:
+        for cell in a["per_task"]:
+            h, b = cell["hearth"], cell["baseline"]
+            if h and b and h["n"] and h["success"] == h["n"] and (cell["usd_reduction"] or 0) > 0:
+                wins.append({"agent": a["agent"], "label": a["label"], **cell})
+    wins.sort(key=lambda c: c["usd_reduction"], reverse=True)
+    return {"group": group, "ts": latest[group], "agents": agents, "highlights": wins[:3]}
 
 
 # ---------------------------------------------------------------- time series + KPIs
@@ -574,14 +618,24 @@ def _window(tasks: list[dict], calls: list[dict], since: float) -> dict:
     }
 
 
+KPI_PRIORITY = ("net_usd", "tokens", "tasks", "local", "specialists", "gpu_s", "metered")
+N_KPIS = 5
+
+
 def build_kpis(hero: dict, series: dict, tasks: list[dict], calls: list[dict], rng: str,
-               now: float | None = None) -> dict:
+               now: float | None = None, adapters: list[dict] | None = None) -> dict:
+    """All candidate KPIs, plus `order`: the first five that have a positive value (no zero cards)."""
     now = now or time.time()
     win_s = 600 if rng == "1h" else 3600
     w = _window(tasks, calls, now - win_s)
     net = [d + r for d, r in zip(series["delegate_usd"], series["replace_usd"])]
     tok = [d + r for d, r in zip(series["delegate_tokens"], series["replace_tokens"])]
-    return {
+    adapters = adapters or []
+    mults = [a["multiplier"] for a in adapters if a.get("multiplier")]
+    stamps = sorted(a["ts"] for a in adapters if a.get("ts"))
+    spec_spark = [sum(1 for ts in stamps if ts <= t + series["width_s"]) for t in series["t"]]
+    kinds = {t.get("kind") for t in tasks if t.get("kind")}
+    k = {
         "window_label": "last 10m" if win_s == 600 else "last 1h",
         "net_usd": {"value": hero["net_usd"], "delta": w["usd"], "spark": net},
         "tokens": {"value": hero["tokens_saved"], "delta": w["tokens"], "spark": tok},
@@ -590,7 +644,18 @@ def build_kpis(hero: dict, series: dict, tasks: list[dict], calls: list[dict], r
                   "calls": hero["replace"]["n_calls"], "delta": w["local"], "delta_fallback": w["fallback"],
                   "spark": series["local"]},
         "gpu_s": {"value": hero["gpu_seconds"], "usd": hero["gpu_usd"], "delta": w["gpu_s"], "spark": series["gpu_s"]},
+        "specialists": {"value": len(adapters), "best_multiplier": max(mults) if mults else None,
+                        "kinds": len({a["kind"] for a in adapters}), "spark": spec_spark},
+        "metered": {"value": hero["metered"]["calls"], "usd": hero["metered"]["usd"], "delta": _window_calls(calls, now - win_s),
+                    "spark": series["calls"]},
+        "n_kinds": len(kinds),
     }
+    k["order"] = [key for key in KPI_PRIORITY if (k[key]["value"] or 0) > 0][:N_KPIS]
+    return k
+
+
+def _window_calls(calls: list[dict], since: float) -> int:
+    return sum(1 for c in calls if _num(c.get("ts")) >= since)
 
 
 def build_task_rows(tasks: list[dict], since: float, limit: int = 500) -> list[dict]:
@@ -657,10 +722,19 @@ def build_health(raw: dict[str, dict]) -> dict:
             "models": data.get("models") if isinstance(data, dict) else None}
 
 
-def local_bench_rows() -> list[dict]:
-    """Fallback when the API is unreachable: the newest bench/results/*.json on this machine."""
+def local_bench_groups() -> list[str]:
+    try:
+        return [p.stem for p in sorted(BENCH_RESULTS.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)]
+    except OSError:
+        return []
+
+
+def local_bench_rows(group: str | None = None) -> list[dict]:
+    """Fallback when the API is unreachable: bench/results/<group>.json, else the newest file on this machine."""
     try:
         files = sorted(BENCH_RESULTS.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if group:
+            files = [f for f in files if f.stem == group] + [f for f in files if f.stem != group]
         for f in files:
             data = json.loads(f.read_text())
             rows = _rows(data)
@@ -675,7 +749,8 @@ VIEWS = ("overview", "delegations", "gateway", "specialists", "gpus", "bench")
 
 
 def normalize(raw: dict[str, dict], bench_fallback: list[dict] | None = None, rng: str = "today",
-              view: str = "overview", now: float | None = None) -> dict:
+              view: str = "overview", now: float | None = None, bench_groups: list[str] | None = None,
+              bench_group: str | None = None) -> dict:
     def data(name: str):
         src = raw.get(name) or {}
         return src.get("data") if src.get("ok") else None
@@ -697,9 +772,11 @@ def normalize(raw: dict[str, dict], bench_fallback: list[dict] | None = None, rn
     bench_source = "api"
     if not bench_rows and bench_fallback:
         bench_rows, bench_source = bench_fallback, "local"
-    bench = build_bench(bench_rows)
+    bench = build_bench(bench_rows, bench_group)
     if bench:
         bench["source"] = bench_source
+        bench["groups"] = list(dict.fromkeys([*(bench_groups or []), bench["group"]]))
+    adapters = build_adapters(_rows(data("adapters")))
     out = {
         "ts": now,
         "range": rng,
@@ -708,11 +785,11 @@ def normalize(raw: dict[str, dict], bench_fallback: list[dict] | None = None, rn
         "health": health,
         "hero": hero,
         "series": series,
-        "kpis": build_kpis(hero, series, tasks, calls, rng, now),
+        "kpis": build_kpis(hero, series, tasks, calls, rng, now, adapters),
         "gpus": gpus,
         "agents": build_agents(ledger, tasks, calls, hero["since_ts"]),
         "kinds": build_kinds(ledger, tasks, calls, hero["since_ts"]),
-        "adapters": build_adapters(_rows(data("adapters"))),
+        "adapters": adapters,
         "job": pick_job(jobs),
         "feed": build_feed(tasks, calls, limit=40),
         "bench": bench,
@@ -734,11 +811,18 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Hearth dashboard", docs_url=None, redoc_url=None)
 
     @app.get("/api/state")
-    async def state(range: str = "today", view: str = "overview") -> JSONResponse:  # noqa: A002
+    async def state(range: str = "today", view: str = "overview", bench_group: str | None = None) -> JSONResponse:  # noqa: A002
         rng = range if range in RANGES else "today"
+        view = view if view in VIEWS else "overview"
         raw = await fetch_all(range_since(rng))
-        fallback = None if (raw["bench"].get("ok") and _rows(raw["bench"]["data"])) else local_bench_rows()
-        return JSONResponse(normalize(raw, fallback, rng, view if view in VIEWS else "overview"),
+        groups, chosen, fallback = None, None, None
+        if view == "bench":
+            raw["bench"], groups, chosen = await fetch_bench(bench_group)
+            if not (raw["bench"].get("ok") and _rows(raw["bench"]["data"])):
+                groups = groups or local_bench_groups()
+                chosen = choose_bench_group(groups, bench_group)
+                fallback = local_bench_rows(chosen)
+        return JSONResponse(normalize(raw, fallback, rng, view, bench_groups=groups, bench_group=chosen),
                             headers={"Cache-Control": "no-store"})
 
     @app.get("/api/raw/{name}")

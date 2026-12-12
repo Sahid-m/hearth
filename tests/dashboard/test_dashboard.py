@@ -1,6 +1,8 @@
 import sqlite3
 import time
 
+import httpx
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -343,3 +345,90 @@ def test_state_endpoint_accepts_range_and_view(monkeypatch):
     s = client.get("/api/state", params={"range": "bogus", "view": "bogus"}).json()
     assert s["range"] == "today" and s["view"] == "overview"
     assert s["kpis"]["net_usd"]["value"] == 0
+
+
+# ---------------------------------------------------------------- demo polish: no zero KPIs, multipliers, bench highlights
+
+def _adapter(aid, kind, status, base, exam, ts=1.0):
+    return {"id": aid, "kind": kind, "status": status, "base": "Qwen/Qwen3-4B", "path": "/x", "base_pass_rate": base,
+            "exam_pass_rate": exam, "teacher_pass_rate": 0.8, "threshold": 0.72, "ts": ts}
+
+
+def test_adapters_get_multiplier_and_sort_strongest_first():
+    out = dash.build_adapters([_adapter("a", "commit_msg", "failed", 0.2333, 0.6833),
+                               _adapter("b", "component", "failed", 0.0667, 0.2667),
+                               _adapter("c", "explain", "candidate", None, None),
+                               _adapter("d", "summarize", "live", 0.5, 0.9)])
+    assert [a["id"] for a in out] == ["b", "a", "d", "c"]
+    assert out[0]["multiplier"] == pytest.approx(4.0, abs=0.01) and out[-1]["multiplier"] is None
+    assert out[0]["teacher"] == 0.8  # still in the data
+
+
+def test_kpi_order_skips_zero_metrics_and_adds_specialists():
+    now = time.time()
+    tasks = [{"ts": now - 100, "kind": "summarize", "est_usd_saved": 1.0, "est_frontier_tokens_saved": 1000,
+              "gpu_seconds": 3}]
+    calls = [{"ts": now - 50, "route": "passthrough", "usd": 0.02, "model": "gpt-5.4-mini", "input_tokens": 100}]
+    hero = dash.build_hero(None, tasks, calls, now - 7200)
+    series = dash.build_series(tasks, calls, now - 7200, now)
+    ads = dash.build_adapters([_adapter("a", "commit_msg", "failed", 0.25, 0.75, ts=now - 60)])
+    k = dash.build_kpis(hero, series, tasks, calls, "today", now, ads)
+    assert k["order"] == ["net_usd", "tokens", "tasks", "specialists", "gpu_s"]  # "local" is 0 -> skipped
+    assert k["specialists"]["value"] == 1 and k["specialists"]["best_multiplier"] == pytest.approx(3.0)
+    assert k["specialists"]["spark"][-1] == 1
+    assert k["metered"]["value"] == 1 and k["metered"]["usd"] == pytest.approx(0.02)
+    assert hero["metered"]["models"] == ["gpt-5.4-mini"] and hero["metered"]["tokens"] == 100
+    assert all(k[key]["value"] > 0 for key in k["order"])
+    # with nothing to show the order is short, never padded with zeros
+    empty = dash.build_hero(None, [], [], now - 7200)
+    k0 = dash.build_kpis(empty, dash.build_series([], [], now - 7200, now), [], [], "today", now, [])
+    assert k0["order"] == []
+
+
+def _bench_row(task, mode, usd, tok, ok=1, group="g", agent="opencode"):
+    return {"run_group": group, "ts": 1, "agent": agent, "task": task, "mode": mode, "usd": usd,
+            "frontier_input_tokens": tok, "success": ok, "delegations": 1 if mode == "hearth" else 0}
+
+
+def test_bench_highlights_only_correct_wins_strongest_first():
+    rows = [_bench_row("ci_log_triage", "baseline", 0.027, 20000), _bench_row("ci_log_triage", "hearth", 0.0045, 2000),
+            _bench_row("explain_function", "baseline", 0.0145, 5000), _bench_row("explain_function", "hearth", 0.0099, 3000),
+            _bench_row("commit_message", "baseline", 0.0045, 4000), _bench_row("commit_message", "hearth", 0.0074, 5000),
+            _bench_row("wrong_but_cheap", "baseline", 0.05, 9000), _bench_row("wrong_but_cheap", "hearth", 0.001, 100, ok=0),
+            _bench_row("x", "baseline", 9, 9, group="other"), _bench_row("x", "hearth", 1, 1, group="other")]
+    b = dash.build_bench(rows, prefer="g")
+    assert b["group"] == "g"
+    assert [h["task"] for h in b["highlights"]] == ["ci_log_triage", "explain_function"]
+    assert b["highlights"][0]["usd_reduction"] == pytest.approx(1 - 0.0045 / 0.027)
+    assert dash.build_bench(rows, prefer="other")["group"] == "other"
+
+
+def test_choose_bench_group(monkeypatch):
+    groups = ["opencode-r3-mini", "opencode-r2-55", "opencode-r2-mini"]
+    monkeypatch.delenv("HEARTH_DASH_BENCH_GROUP", raising=False)
+    assert dash.choose_bench_group(groups) == "opencode-r2-mini"
+    assert dash.choose_bench_group(groups, "opencode-r2-55") == "opencode-r2-55"
+    assert dash.choose_bench_group(groups, "nope") == "opencode-r2-mini"
+    monkeypatch.setenv("HEARTH_DASH_BENCH_GROUP", "opencode-r3-mini")
+    assert dash.choose_bench_group(groups) == "opencode-r3-mini"
+    monkeypatch.delenv("HEARTH_DASH_BENCH_GROUP")
+    assert dash.choose_bench_group(["a", "b"]) == "a" and dash.choose_bench_group([]) is None
+
+
+def test_bench_view_against_fake_server(tmp_path, monkeypatch):
+    """The Bench view picks a run group via /v1/bench/groups and lists the groups for the picker."""
+    from hearth.dashboard import fake
+    path = tmp_path / "demo.db"
+    seed_mod.seed(path, n_tasks=5, n_calls=2)
+    fake_app = fake.create_app(fake.Sim(path, simulate=False))
+    transport = httpx.ASGITransport(app=fake_app)
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(dash.httpx, "AsyncClient", lambda **kw: real_client(transport=transport, base_url="http://fake", **kw))
+    monkeypatch.setattr(config, "API_URL", "http://fake")
+    monkeypatch.setattr(config, "ENGINE_URL", "http://fake")
+    client = TestClient(dash.create_app())
+    s = client.get("/api/state", params={"view": "bench"}).json()
+    assert s["bench"]["group"].startswith("demo-") and s["bench"]["groups"] == [s["bench"]["group"]]
+    assert s["bench"]["source"] == "api" and s["bench"]["highlights"]
+    s2 = client.get("/api/state", params={"view": "overview"}).json()
+    assert s2["bench"] is None and s2["kpis"]["order"]

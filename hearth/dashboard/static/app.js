@@ -11,7 +11,7 @@
   const VIEWS = {
     overview: { title: "Overview", sub: "Savings, helpers and GPUs, live" },
     delegations: { title: "Delegations", sub: "Bounded work handed to helpers over MCP" },
-    gateway: { title: "Gateway", sub: "Model calls metered, and answered locally when a specialist is live" },
+    gateway: { title: "Metering", sub: "Every frontier call metered" },
     specialists: { title: "Specialists", sub: "LoRA helpers trained on idle GPU time, gated by an exam" },
     gpus: { title: "GPUs", sub: "GPU0 serves, GPU1 trains when idle, 2–7 belong to other users" },
     bench: { title: "Bench", sub: "Measured before and after, per agent, on a pinned repo" },
@@ -26,6 +26,7 @@
     f: { agent: "all", kind: "all", route: "all" },
     data: null,
     failed: false,
+    benchGroup: null,
   };
 
   // ---------------------------------------------------------------- formatting
@@ -144,37 +145,53 @@
     if (!g.online) return g.role === "not ours" ? "Not ours" : "No signal";
     return ROLE_TEXT[g.role] || g.role;
   }
-  function trio(a) {
+  // Specialist vs base on the held-out exam (the teacher score stays in the data, not in the UI).
+  function duo(a) {
     const h = (v) => `${Math.max(4, (v || 0) * 100)}%`;
-    const thr = a.threshold != null ? `<span class="thr" style="bottom:${a.threshold * 100}%"></span>` : "";
-    return `<span class="trio" title="base ${fmt.pct(a.base_rate)} · specialist ${fmt.pct(a.exam)} · teacher ${fmt.pct(a.teacher)}${a.threshold != null ? " · pass " + fmt.pct(a.threshold) : ""}"><i style="height:${h(a.base_rate)}"></i><i style="height:${h(a.exam)}"></i><i style="height:${h(a.teacher)}"></i>${thr}</span>`;
+    return `<span class="duo" title="base ${fmt.pct(a.base_rate)} → specialist ${fmt.pct(a.exam)} on the held-out exam"><i style="height:${h(a.base_rate)}"></i><i style="height:${h(a.exam)}"></i></span>`;
+  }
+  const specStatus = (s) => (s === "failed" ? "gated" : s);
+  function specChip(a) {
+    if (a.status === "failed") return `<span class="chip" data-s="gated" title="held back by the exam until it beats the bar">gated</span>`;
+    return chip(a.status);
+  }
+  const multHtml = (a) => (a.multiplier ? `<span class="mult">${a.multiplier.toFixed(1)}×</span>` : `<span class="dim">—</span>`);
+  function specMeta(s) {
+    const ads = s.adapters, live = ads.filter((a) => a.status === "live").length;
+    const best = Math.max(0, ...ads.map((a) => a.multiplier || 0));
+    return [live ? `${live} live` : "", `${ads.length} trained`, best ? `best ${best.toFixed(1)}× base` : ""].filter(Boolean).join(" · ");
   }
   const emptyHtml = (title, sub = "") => `<div class="empty"><b>${esc(title)}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
   const apiDown = () => !ui.data || !ui.data.online.api;
 
   // ---------------------------------------------------------------- overview
-  const KPI_DEFS = [
-    { key: "net_usd", label: "Net saved", fmt: "usd", primary: true },
-    { key: "tokens", label: "Tokens kept out", fmt: "tokens" },
-    { key: "tasks", label: "Delegated tasks", fmt: "int" },
-    { key: "local", label: "Answered locally", fmt: "int" },
-    { key: "gpu_s", label: "Helper GPU time", fmt: "dur" },
-  ];
+  // KPI cards: the backend sends `kpis.order`, the first five metrics with a positive value (no zero cards).
+  const KPI_DEFS = {
+    net_usd: { label: "Net saved", fmt: "usd", primary: true },
+    tokens: { label: "Tokens kept out", fmt: "tokens" },
+    tasks: { label: "Delegated tasks", fmt: "int" },
+    local: { label: "Answered locally", fmt: "int" },
+    specialists: { label: "Specialists trained", fmt: "int" },
+    gpu_s: { label: "Helper GPU time", fmt: "dur" },
+    metered: { label: "Frontier calls metered", fmt: "int" },
+  };
+  const KPI_OFFLINE = ["net_usd", "tokens", "tasks", "specialists", "gpu_s"];
+  const N_KPI = 5;
 
   const overview = {
     mount(root) {
       root.classList.add("fit");
       root.innerHTML = `<div class="ov">
-        <div class="kpis">${KPI_DEFS.map((k) => `
-          <article class="card kpi" data-k="${k.key}"${k.primary ? " data-primary" : ""}>
-            <div class="kpi-l"><span>${k.label}</span><span class="mono kpi-r"></span></div>
-            <div class="kpi-v"><span class="v" data-fmt="${k.fmt}">—</span><small class="u"></small></div>
+        <div class="kpis">${Array.from({ length: N_KPI }, (_, i) => `
+          <article class="card kpi" data-slot="${i}">
+            <div class="kpi-l"><span class="kpi-n"></span><span class="mono kpi-r"></span></div>
+            <div class="kpi-v"><span class="v">—</span><small class="u"></small></div>
             ${sparkSvg("kpi-s")}
             <div class="kpi-d"></div>
           </article>`).join("")}</div>
         <section class="card c-chart">
           <div class="card-h"><span class="card-t">Saved over time</span>
-            <div class="card-m"><span class="legend"><i class="sw sw-d"></i>Delegate</span><span class="legend"><i class="sw sw-r"></i>Replace</span>
+            <div class="card-m"><span class="legend"><i class="sw sw-d"></i>Delegate</span><span class="legend" id="lg-r"><i class="sw sw-r"></i>Replace</span>
               <span class="bucket"></span>
               <div class="seg sm" id="chart-mode"><button type="button" data-m="usd">$</button><button type="button" data-m="tokens">Tokens</button></div></div></div>
           <div class="card-b"><div class="chart" id="chart"></div></div>
@@ -187,15 +204,15 @@
           <div class="card-h"><span class="card-t">Specialists</span><span class="card-m" id="spec-meta"></span></div>
           <div id="train-strip"></div>
           <div class="card-b"><div class="tbl-wrap" style="overflow:hidden"><table class="tbl">
-            <colgroup><col style="width:28%"><col style="width:96px"><col><col><col><col class="hide-md" style="width:100px"></colgroup>
-            <thead><tr><th>Kind</th><th>Status</th><th class="n">Base</th><th class="n">Spec</th><th class="n">Teach.</th><th class="hide-md">Exam</th></tr></thead>
+            <colgroup><col style="width:24%"><col style="width:88px"><col><col style="width:96px"><col><col class="hide-md" style="width:66px"></colgroup>
+            <thead><tr><th>Kind</th><th>Status</th><th class="n">Base</th><th class="n">Specialist</th><th class="n">× base</th><th class="hide-md">Exam</th></tr></thead>
             <tbody id="spec-body"></tbody></table></div></div>
         </section>
         <section class="card c-act">
           <div class="card-h"><span class="card-t">Live activity</span><span class="card-m" id="act-meta"></span></div>
           <div class="card-b"><div class="tbl-wrap" style="overflow:hidden"><table class="tbl dense">
-            <colgroup><col style="width:84px"><col style="width:18%"><col style="width:18%"><col style="width:124px"><col style="width:12%"><col style="width:10%"><col class="hide-md"></colgroup>
-            <thead><tr><th>Time</th><th>Agent</th><th>Kind</th><th>Route</th><th class="n">Saved</th><th class="n">Latency</th><th class="hide-md">Model</th></tr></thead>
+            <colgroup><col style="width:84px"><col style="width:16%"><col style="width:16%"><col style="width:118px"><col style="width:12%"><col style="width:12%"><col class="hide-md"></colgroup>
+            <thead><tr><th>Time</th><th>Agent</th><th>Kind</th><th>Route</th><th class="n">Saved</th><th class="n">$ saved</th><th class="hide-md">Model</th></tr></thead>
             <tbody id="act-body"></tbody></table></div></div>
         </section>
       </div>`;
@@ -213,27 +230,46 @@
     },
   };
 
+  function kpiSub(key, k, s) {
+    const d = k[key], wl = k.window_label;
+    const up = (txt) => `<span class="up">▲ ${txt}</span> ${wl}`;
+    switch (key) {
+      case "net_usd": return d.delta > 0 ? up(fmt.usd(d.delta)) : `after ${fmt.usd(k.gpu_s.usd)} of GPU time`;
+      case "tokens": return d.delta > 0 ? up(fmt.tokens(d.delta)) : `across ${fmt.int(k.tasks.value)} delegated tasks`;
+      case "tasks": return d.delta > 0 ? up(fmt.int(d.delta)) : `${fmt.int(k.n_kinds)} kinds of job`;
+      case "local": return (d.delta > 0 ? up(fmt.int(d.delta)) : `of ${fmt.int(d.calls)} model calls`) + (d.fallback ? ` · <span class="warn">${fmt.int(d.fallback)} fallback</span>` : "");
+      case "specialists": return `on idle GPU${s.config.train_gpu}` + (d.best_multiplier ? ` · <span class="up">${d.best_multiplier.toFixed(1)}×</span> base` : "");
+      case "gpu_s": return d.delta > 0 ? `${up(fmt.dur(d.delta))} · ${fmt.usd(d.usd)}` : `${fmt.usd(d.usd)} at A6000 rates`;
+      case "metered": return (d.delta > 0 ? up(fmt.int(d.delta)) + " · " : "") + `${fmt.usd(d.usd)} metered`;
+      default: return "";
+    }
+  }
+
   function renderKpis(s) {
-    const k = s.kpis, on = s.online.api, wl = k.window_label;
-    for (const def of KPI_DEFS) {
-      const card = $(`.kpi[data-k="${def.key}"]`);
-      if (!card) continue;
-      const d = k[def.key];
-      $(".kpi-r", card).textContent = def.key === "local" && on ? `${fmt.int(d.calls)} calls` : RANGE_LABEL[s.range] || "";
+    const k = s.kpis, on = s.online.api;
+    const order = on && k.order && k.order.length ? k.order : KPI_OFFLINE;
+    const wrap = $(".kpis");
+    if (wrap) wrap.style.setProperty("--n", Math.min(N_KPI, order.length));
+    $$(".kpi[data-slot]").forEach((card, i) => {
+      const key = order[i];
+      card.hidden = !key;
+      if (!key) return;
+      const def = KPI_DEFS[key], d = k[key];
+      if (card.dataset.k !== key) {
+        card.dataset.k = key;
+        $(".v", card)._v = null;
+        $(".kpi-n", card).textContent = def.label;
+        if (def.primary) card.dataset.primary = ""; else delete card.dataset.primary;
+      }
+      const right = key === "specialists" ? `${fmt.int(d.kinds)} kind${d.kinds === 1 ? "" : "s"}` : RANGE_LABEL[s.range] || "";
+      $(".kpi-r", card).textContent = right;
       countTo($(".v", card), on ? d.value : null, def.fmt);
       if (on) setSpark($(".kpi-s", card), d.spark); else $(".kpi-s", card).innerHTML = "";
-      let delta = "", unit = "";
-      if (!on) delta = "waiting for the Hearth API";
-      else if (def.key === "net_usd") delta = `<span class="up">▲ ${fmt.usd(d.delta)}</span> ${wl}`;
-      else if (def.key === "tokens") delta = `<span class="up">▲ ${fmt.tokens(d.delta)}</span> ${wl}`;
-      else if (def.key === "tasks") delta = `<span class="up">▲ ${fmt.int(d.delta)}</span> ${wl}`;
-      else if (def.key === "local") {
-        delta = `<span class="up">▲ ${fmt.int(d.delta)}</span> ${wl} · <span class="${d.fallback ? "warn" : ""}">${fmt.int(d.fallback)} fallback</span>`;
-      } else if (def.key === "gpu_s") delta = `<span class="up">▲ ${fmt.dur(d.delta)}</span> ${wl} · ${fmt.usd(d.usd)} cost`;
-      $(".u", card).textContent = on ? unit : "";
+      $(".u", card).textContent = "";
+      const sub = on ? kpiSub(key, k, s) : "waiting for the Hearth API";
       const dEl = $(".kpi-d", card);
-      if (dEl._h !== delta) { dEl.innerHTML = delta; dEl._h = delta; }
-    }
+      if (dEl._h !== sub) { dEl.innerHTML = sub; dEl._h = sub; }
+    });
   }
 
   // Stacked columns: delegate (chilli) under replace (coal), per time bucket.
@@ -252,6 +288,8 @@
     const d = usd ? ser.delegate_usd : ser.delegate_tokens;
     const r = usd ? ser.replace_usd : ser.replace_tokens;
     const tot = d.map((x, i) => x + r[i]);
+    const lgr = $("#lg-r");
+    if (lgr) lgr.hidden = !r.some((v) => v > 0);
     const bucket = $(".c-chart .bucket");
     if (bucket) bucket.textContent = s.online.api ? `per ${fmt.dur(ser.width_s)}` : "";
     if (!s.online.api) { box.innerHTML = `<div class="chart-empty">Waiting for the Hearth API</div>`; return; }
@@ -375,10 +413,10 @@
     const key = (s.online.api ? "1" : "0") + ads.map((a) => a.id + a.status + a.exam).join();
     if (body._k === key) return;
     body._k = key;
-    $("#spec-meta").textContent = s.online.api ? `${s.adapters.filter((a) => a.status === "live").length} live · ${s.adapters.length} total` : "offline";
+    $("#spec-meta").textContent = s.online.api ? specMeta(s) : "offline";
     if (!ads.length) { body.innerHTML = `<tr><td colspan="6">${emptyHtml(s.online.api ? "No specialists yet" : "Waiting for the Hearth API", "Candidates appear after their first training run")}</td></tr>`; return; }
-    body.innerHTML = ads.map((a) => `<tr data-status="${esc(a.status)}"><td class="k">${esc(a.kind)}</td><td>${chip(a.status)}</td>
-      <td class="n">${fmt.pct(a.base_rate)}</td><td class="n score-spec">${fmt.pct(a.exam)}</td><td class="n">${fmt.pct(a.teacher)}</td><td class="hide-md">${trio(a)}</td></tr>`).join("");
+    body.innerHTML = ads.map((a) => `<tr data-status="${esc(specStatus(a.status))}"><td class="k">${esc(a.kind)}</td><td>${specChip(a)}</td>
+      <td class="n">${fmt.pct(a.base_rate)}</td><td class="n score-spec">${fmt.pct(a.exam)}</td><td class="n">${multHtml(a)}</td><td class="hide-md">${duo(a)}</td></tr>`).join("");
   }
 
   let actPrimed = false;
@@ -389,8 +427,10 @@
     const wrap = body.closest(".tbl-wrap");
     const rowH = (body.firstElementChild && body.firstElementChild.offsetHeight) || 28;
     const fit = wrap ? Math.max(3, Math.floor((wrap.clientHeight - 31) / rowH)) : 24;
-    const rows = s.feed.slice(0, Math.min(30, fit));
-    $("#act-meta").textContent = rows.length ? `last ${fmt.time(rows[0].ts)}` : "";
+    // Work Hearth did (delegations, local answers); plain passthrough calls live on the Metering page.
+    const work = s.feed.filter((r) => r.route !== "passthrough");
+    const rows = (work.length ? work : s.feed).slice(0, Math.min(30, fit));
+    $("#act-meta").textContent = rows.length ? `delegations & local answers · last ${fmt.time(rows[0].ts)}` : "";
     if (!rows.length) {
       const msg = s.online.api ? "Quiet so far" : "Waiting for the Hearth API";
       if (body._empty !== msg) { body.innerHTML = `<tr><td colspan="7">${emptyHtml(msg, "Delegated tasks and gateway calls stream in here")}</td></tr>`; body._empty = msg; }
@@ -405,7 +445,7 @@
         tr.dataset.id = r.id;
         tr.innerHTML = `<td class="t">${fmt.time(r.ts)}</td><td>${esc(r.agent_label)}</td><td class="k">${esc(r.kind)}</td>
           <td>${routeHtml(r.route)}</td><td class="n${r.tokens_saved ? "" : " dim"}">${r.tokens_saved ? fmt.int(r.tokens_saved) : "—"}</td>
-          <td class="n">${fmt.ms(r.latency_ms)}</td><td class="k soft hide-md">${esc(r.model || "—")}</td>`;
+          <td class="n">${r.usd_saved ? fmt.usd4(r.usd_saved) : "—"}</td><td class="k soft hide-md">${esc(r.model || "—")}</td>`;
         if (actPrimed) { tr.classList.add("enter"); tr.addEventListener("animationend", () => tr.classList.remove("enter"), { once: true }); }
       }
       return tr;
@@ -436,12 +476,12 @@
       root.innerHTML = `<div class="page">
         <div class="toolbar"><span class="lbl">Filter</span><select class="sel" data-f="agent">${agentOptions(ui.f.agent)}</select>
           <select class="sel" data-f="kind" id="kind-sel"><option value="all">All kinds</option></select><span class="count" id="d-count"></span></div>
-        <dl class="stats" style="--n:5" id="d-stats"></dl>
+        <dl class="stats" id="d-stats"></dl>
         <div class="split">
           <section class="card"><div class="card-h"><span class="card-t">Delegated tasks</span><span class="card-m" id="d-meta"></span></div>
             <div class="card-b"><div class="tbl-wrap"><table class="tbl">
-              <colgroup><col style="width:88px"><col style="width:104px"><col style="width:96px"><col style="width:120px"><col style="width:80px"><col style="width:80px"><col style="width:86px"><col style="width:76px"><col style="width:44px"><col class="hide-md"></colgroup>
-              <thead><tr><th>Time</th><th>Agent</th><th>Kind</th><th>Model</th><th class="n">Content</th><th class="n">Saved</th><th class="n">$ saved</th><th class="n">Latency</th><th>OK</th><th class="hide-md">Instruction</th></tr></thead>
+              <colgroup><col style="width:88px"><col style="width:104px"><col style="width:96px"><col style="width:120px"><col style="width:80px"><col style="width:80px"><col style="width:86px"><col style="width:76px"><col class="fb" style="width:44px"><col class="hide-md"></colgroup>
+              <thead><tr><th>Time</th><th>Agent</th><th>Kind</th><th>Model</th><th class="n">Content</th><th class="n">Saved</th><th class="n">$ saved</th><th class="n">Latency</th><th class="fb">OK</th><th class="hide-md">Instruction</th></tr></thead>
               <tbody id="d-body"></tbody></table></div></div></section>
           <div class="side-col">
             <section class="card"><div class="card-h"><span class="card-t">By kind</span><span class="card-m">$ saved</span></div><div class="hbars" id="d-kinds"></div></section>
@@ -457,23 +497,28 @@
       if (ks._k !== kopts) { ks.innerHTML = `<option value="all">All kinds</option>` + kinds.map((k) => `<option value="${k}"${ui.f.kind === k ? " selected" : ""}>${k}</option>`).join(""); ks._k = kopts; }
       const rows = all.filter((t) => (ui.f.agent === "all" || t.agent === ui.f.agent) && (ui.f.kind === "all" || t.kind === ui.f.kind));
       const sum = (f) => rows.reduce((a, t) => a + (f(t) || 0), 0);
-      const lat = rows.filter((t) => t.latency_ms != null);
-      const statsH = [
-        ["Tasks", fmt.int(rows.length)], ["Tokens kept out", fmt.tokens(sum((t) => t.tokens_saved))], ["$ saved", fmt.usd(sum((t) => t.usd_saved))],
-        ["Avg latency", lat.length ? fmt.ms(lat.reduce((a, t) => a + t.latency_ms, 0) / lat.length) : "—"],
-        ["Specialist share", rows.length ? fmt.pct(rows.filter((t) => t.specialist).length / rows.length) : "—"],
-      ].map(([k, v]) => `<div class="stat"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
-      const st = $("#d-stats"); if (st._h !== statsH) { st.innerHTML = statsH; st._h = statsH; }
+      // Lead with what Hearth kept out of the frontier; zero tiles are left out (latency lives in the table).
+      const spec = rows.filter((t) => t.specialist).length;
+      const tiles = [
+        ["Tokens kept out", fmt.tokens(sum((t) => t.tokens_saved)), sum((t) => t.tokens_saved)],
+        ["$ saved", fmt.usd(sum((t) => t.usd_saved)), sum((t) => t.usd_saved)],
+        ["Delegated tasks", fmt.int(rows.length), rows.length],
+        ["Read by helpers", `${fmt.tokens(sum((t) => t.content_tokens))}<small>tokens of files and logs</small>`, sum((t) => t.content_tokens)],
+        ["Answered by specialists", rows.length ? fmt.pct(spec / rows.length) : "—", spec],
+      ].filter((t) => t[2] > 0 || apiDown());
+      const statsH = tiles.map(([k, v]) => `<div class="stat"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+      const st = $("#d-stats"); if (st._h !== statsH) { st.innerHTML = statsH; st._h = statsH; st.style.setProperty("--n", Math.max(1, tiles.length)); }
       $("#d-count").textContent = `${fmt.int(rows.length)} of ${fmt.int(all.length)} in ${RANGE_LABEL[s.range]}`;
       $("#d-meta").textContent = apiDown() ? "offline" : "newest first";
       const body = $("#d-body");
+      body.closest("table").classList.toggle("no-fb", !rows.some((t) => t.feedback_ok != null));
       const key = `${ui.f.agent}|${ui.f.kind}|${rows.length}|${rows[0] ? rows[0].id : ""}|${s.online.api}`;
       if (force || body._k !== key) {
         body._k = key;
         body.innerHTML = rows.length ? rows.slice(0, 300).map((t) => `<tr><td class="t">${fmt.time(t.ts)}</td><td>${esc(t.agent_label)}</td><td class="k">${esc(t.kind)}</td>
           <td class="k">${esc(t.model)}${t.specialist ? '<span class="spec">spec</span>' : ""}</td><td class="n">${fmt.tokens(t.content_tokens)}</td><td class="n">${fmt.int(t.tokens_saved)}</td>
           <td class="n">${fmt.usd4(t.usd_saved)}</td><td class="n">${fmt.ms(t.latency_ms)}</td>
-          <td class="${t.feedback_ok === 1 ? "ok" : t.feedback_ok === 0 ? "bad" : "dim"}">${t.feedback_ok === 1 ? "✓" : t.feedback_ok === 0 ? "✗" : "·"}</td>
+          <td class="fb ${t.feedback_ok === 1 ? "ok" : t.feedback_ok === 0 ? "bad" : "dim"}">${t.feedback_ok === 1 ? "✓" : t.feedback_ok === 0 ? "✗" : "·"}</td>
           <td class="ins hide-md" title="${esc(t.instruction)}">${esc(t.instruction)}</td></tr>`).join("")
           : `<tr><td colspan="10">${emptyHtml(apiDown() ? "Waiting for the Hearth API" : "No delegated tasks match", apiDown() ? "" : "Try another agent, kind or time range")}</td></tr>`;
       }
@@ -488,36 +533,54 @@
   };
 
   // ---------------------------------------------------------------- gateway
+  // "Metering": every frontier call through the gateway. Replace-only panels appear once a specialist answers.
   const gateway = {
     mount(root) {
       root.innerHTML = `<div class="page">
         <div class="toolbar"><span class="lbl">Filter</span><select class="sel" data-f="agent">${agentOptions(ui.f.agent)}</select>
-          <select class="sel" data-f="route"><option value="all">All routes</option>${["local", "fallback", "passthrough"].map((r) => `<option value="${r}"${ui.f.route === r ? " selected" : ""}>${r}</option>`).join("")}</select>
+          <select class="sel" data-f="route" id="g-route" hidden><option value="all">All routes</option>${["local", "fallback", "passthrough"].map((r) => `<option value="${r}"${ui.f.route === r ? " selected" : ""}>${r}</option>`).join("")}</select>
           <span class="count" id="g-count"></span></div>
-        <dl class="stats" style="--n:6" id="g-stats"></dl>
+        <dl class="stats" id="g-stats"></dl>
         <div class="split">
-          <section class="card"><div class="card-h"><span class="card-t">Gateway calls</span><span class="card-m">newest first</span></div>
+          <section class="card"><div class="card-h"><span class="card-t">Metered calls</span><span class="card-m">newest first</span></div>
             <div class="card-b"><div class="tbl-wrap"><table class="tbl">
-              <colgroup><col style="width:86px"><col style="width:100px"><col><col style="width:92px"><col style="width:114px"><col style="width:58px"><col style="width:54px"><col style="width:70px"><col style="width:70px"><col style="width:62px"></colgroup>
+              <colgroup><col style="width:86px"><col style="width:96px"><col><col style="width:80px"><col style="width:112px"><col style="width:58px"><col style="width:54px"><col style="width:84px"><col style="width:62px"><col style="width:62px"></colgroup>
               <thead><tr><th>Time</th><th>Agent</th><th>Model</th><th>Kind</th><th>Route</th><th class="n">In</th><th class="n">Out</th><th class="n">Spent</th><th class="n">Saved</th><th class="n">Latency</th></tr></thead>
               <tbody id="g-body"></tbody></table></div></div></section>
           <div class="side-col">
-            <section class="card"><div class="card-h"><span class="card-t">Route mix</span><span class="card-m" id="g-mix-m"></span></div>
-              <div class="mix" id="g-mix"></div><div class="mix-legend" id="g-mix-l"></div></section>
-            <section class="card"><div class="card-h"><span class="card-t">Answered locally by kind</span></div><div class="hbars" id="g-kinds"></div></section>
+            <section class="card"><div class="card-h"><span class="card-t">By model</span><span class="card-m">frontier spend</span></div><div class="hbars" id="g-models"></div></section>
+            <section class="card" id="g-replace" hidden><div class="card-h"><span class="card-t">Route mix</span><span class="card-m" id="g-mix-m"></span></div>
+              <div class="mix" id="g-mix"></div><div class="mix-legend" id="g-mix-l"></div>
+              <div class="card-h" style="border-top:1px solid var(--line-2)"><span class="card-t">Answered locally by kind</span></div><div class="hbars" id="g-kinds"></div></section>
+            <section class="card note" id="g-note"><p><b>Replace</b> turns on per job kind when a specialist passes its exam. Until then every call is metered and passed through to the frontier.</p></section>
           </div></div></div>`;
       bindFilters(root);
     },
     update(s, force) {
       const all = s.calls || [];
+      const replaceOn = all.some((c) => c.route === "local" || c.route === "fallback" || c.usd_saved > 0);
+      if (!replaceOn) ui.f.route = "all";
       const rows = all.filter((c) => (ui.f.agent === "all" || c.agent === ui.f.agent) && (ui.f.route === "all" || c.route === ui.f.route));
       const cnt = (r) => rows.filter((c) => c.route === r).length;
       const sum = (f) => rows.reduce((a, c) => a + (f(c) || 0), 0);
-      const statsH = [["Calls", fmt.int(rows.length)], ["Local", fmt.int(cnt("local"))], ["Fallback", fmt.int(cnt("fallback"))],
-        ["Passthrough", fmt.int(cnt("passthrough"))], ["Frontier spend", fmt.usd(sum((c) => c.usd))], ["$ saved", fmt.usd(sum((c) => c.usd_saved))]]
-        .map(([k, v]) => `<div class="stat"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
-      const st = $("#g-stats"); if (st._h !== statsH) { st.innerHTML = statsH; st._h = statsH; }
-      $("#g-count").textContent = `${fmt.int(rows.length)} of ${fmt.int(all.length)} in ${RANGE_LABEL[s.range]}`;
+      // Unfiltered: totals for the whole range from the ledger (the table holds the newest 500 rows).
+      const m = s.hero.metered || {};
+      const whole = ui.f.agent === "all" && ui.f.route === "all" && m.calls;
+      const models = whole && m.models ? m.models : [...new Set(rows.map((c) => c.model).filter(Boolean))];
+      const tiles = [["Calls metered", fmt.int(whole ? m.calls : rows.length)], ["Frontier spend metered", fmt.usd(whole ? m.usd : sum((c) => c.usd))],
+        ["Tokens metered", fmt.tokens(whole ? m.tokens : sum((c) => c.input_tokens + c.output_tokens + c.cache_read_tokens))],
+        ["Models", `${fmt.int(models.length)}<small>${esc(models.slice(0, 2).join(", "))}${models.length > 2 ? "…" : ""}</small>`]];
+      if (replaceOn) {
+        if (cnt("local")) tiles.push(["Answered locally", fmt.int(cnt("local"))]);
+        if (cnt("fallback")) tiles.push(["Fallback", fmt.int(cnt("fallback"))]);
+        if (sum((c) => c.usd_saved) > 0) tiles.push(["$ saved", fmt.usd(sum((c) => c.usd_saved))]);
+      }
+      const statsH = tiles.map(([k, v]) => `<div class="stat"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+      const st = $("#g-stats"); if (st._h !== statsH) { st.innerHTML = statsH; st._h = statsH; st.style.setProperty("--n", tiles.length); }
+      $("#g-route").hidden = !replaceOn;
+      $("#g-replace").hidden = !replaceOn;
+      $("#g-note").hidden = replaceOn;
+      $("#g-count").textContent = whole && m.calls > rows.length ? `newest ${fmt.int(rows.length)} of ${fmt.int(m.calls)} in ${RANGE_LABEL[s.range]}` : `${fmt.int(rows.length)} of ${fmt.int(all.length)} in ${RANGE_LABEL[s.range]}`;
       const body = $("#g-body");
       const key = `${ui.f.agent}|${ui.f.route}|${rows.length}|${rows[0] ? rows[0].id : ""}|${s.online.api}`;
       if (force || body._k !== key) {
@@ -525,8 +588,13 @@
         body.innerHTML = rows.length ? rows.slice(0, 300).map((c) => `<tr><td class="t">${fmt.time(c.ts)}</td><td>${esc(c.agent_label)}</td><td class="k">${esc(c.model)}</td>
           <td class="k">${esc(c.kind)}</td><td>${routeHtml(c.route)}</td><td class="n">${fmt.tokens(c.input_tokens)}</td><td class="n">${fmt.tokens(c.output_tokens)}</td>
           <td class="n${c.usd ? "" : " dim"}">${c.usd ? fmt.usd4(c.usd) : "—"}</td><td class="n${c.usd_saved ? "" : " dim"}">${c.usd_saved ? fmt.usd4(c.usd_saved) : "—"}</td><td class="n">${fmt.ms(c.latency_ms)}</td></tr>`).join("")
-          : `<tr><td colspan="10">${emptyHtml(apiDown() ? "Waiting for the Hearth API" : "No gateway calls match", apiDown() ? "" : "Point an agent's base URL at the gateway to meter its calls")}</td></tr>`;
+          : `<tr><td colspan="10">${emptyHtml(apiDown() ? "Waiting for the Hearth API" : "No metered calls match", apiDown() ? "" : "Point an agent's base URL at the gateway to meter its calls")}</td></tr>`;
       }
+      const byModel = {};
+      rows.forEach((c) => { if (c.model) byModel[c.model] = (byModel[c.model] || 0) + (c.usd || 0); });
+      const mh = hbarsHtml(Object.entries(byModel).filter(([, v]) => v >= 0.005).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v).slice(0, 6), fmt.usd);
+      const me = $("#g-models"); if (me._h !== mh) { me.innerHTML = mh; me._h = mh; }
+      if (!replaceOn) return;
       const mix = [["local", "var(--coal)"], ["fallback", "var(--marigold)"], ["passthrough", "color-mix(in srgb, var(--coal) 20%, transparent)"]];
       const total = rows.length || 1;
       $("#g-mix").innerHTML = mix.map(([r, c]) => `<i style="flex-grow:${cnt(r)};background:${c}"></i>`).join("");
@@ -543,12 +611,12 @@
   const specialists = {
     mount(root) {
       root.innerHTML = `<div class="page">
-        <section class="card"><div class="card-h"><span class="card-t">Current training job</span><span class="card-m" id="sp-job-m"></span></div>
+        <section class="card"><div class="card-h"><span class="card-t" id="sp-job-t">Current training job</span><span class="card-m" id="sp-job-m"></span></div>
           <div class="big-train" id="sp-job"></div></section>
-        <section class="card"><div class="card-h"><span class="card-t">Adapters</span><span class="card-m">exam: held-out 20%, judged against the teacher; live only above the pass line</span></div>
+        <section class="card"><div class="card-h"><span class="card-t">Adapters</span><span class="card-m" id="sp-meta"></span></div>
           <div class="tbl-wrap"><table class="tbl">
-            <colgroup><col style="width:120px"><col style="width:100px"><col><col style="width:72px"><col style="width:80px"><col style="width:66px"><col style="width:100px"><col style="width:84px"><col style="width:92px"><col style="width:100px"><col style="width:132px"></colgroup>
-            <thead><tr><th>Kind</th><th>Status</th><th>Base model</th><th class="n">Train</th><th class="n">Exam n</th><th class="n">Base</th><th class="n">Specialist</th><th class="n">Teacher</th><th class="n">Pass line</th><th>Scores</th><th>Created</th></tr></thead>
+            <colgroup><col style="width:130px"><col style="width:100px"><col><col style="width:80px"><col style="width:80px"><col style="width:80px"><col style="width:100px"><col style="width:90px"><col style="width:80px"><col style="width:132px"></colgroup>
+            <thead><tr><th>Kind</th><th>Status</th><th>Base model</th><th class="n">Train</th><th class="n">Exam n</th><th class="n">Base</th><th class="n">Specialist</th><th class="n">× base</th><th>Exam</th><th>Created</th></tr></thead>
             <tbody id="sp-body"></tbody></table></div></section>
         <section class="card"><div class="card-h"><span class="card-t">Training jobs</span><span class="card-m">from the engine</span></div>
           <div class="tbl-wrap"><table class="tbl">
@@ -566,8 +634,10 @@
         updateTrainStrip($(".train", box), j, s);
         const ok = lossSvg($(".loss-svg", box), j.id, 400, 110);
         const h = lossHist.get(j.id) || [];
-        $(".l-last", box).textContent = ok ? h[h.length - 1][1].toFixed(3) : "collecting…";
-        $("#sp-job-m").textContent = j.trainer_state || j.status;
+        $(".l-last", box).textContent = ok ? h[h.length - 1][1].toFixed(3) : "";
+        box.classList.toggle("no-loss", !ok);
+        $("#sp-job-t").textContent = j.active ? "Current training job" : "Last training run";
+        $("#sp-job-m").textContent = j.active ? (j.trainer_state || j.status) : `${j.target || j.kind} · ${fmt.dur(j.gpu_seconds)} on GPU${j.gpu ?? s.config.train_gpu}`;
       } else if (box._id !== "none") {
         box._id = "none";
         box.innerHTML = emptyHtml(s.online.engine ? `GPU${s.config.train_gpu} is idle` : "Engine offline", s.online.engine ? "Training starts in the next idle window" : "");
@@ -577,13 +647,14 @@
       const key = (s.online.api ? "1" : "0") + s.adapters.map((a) => a.id + a.status + a.exam).join();
       if (body._k !== key) {
         body._k = key;
-        body.innerHTML = s.adapters.length ? s.adapters.map((a) => `<tr data-status="${esc(a.status)}"><td class="k">${esc(a.kind)}</td><td>${chip(a.status)}</td>
+        $("#sp-meta").textContent = s.online.api && s.adapters.length ? `${specMeta(s)} · held-out exam, LLM judge` : "";
+        body.innerHTML = s.adapters.length ? s.adapters.map((a) => `<tr data-status="${esc(specStatus(a.status))}"><td class="k">${esc(a.kind)}</td><td>${specChip(a)}</td>
           <td class="k soft">${esc((a.base || "").split("/").pop())}</td><td class="n">${fmt.int(a.n_train)}</td><td class="n">${fmt.int(a.n_test)}</td>
-          <td class="n">${fmt.pct(a.base_rate)}</td><td class="n score-spec">${fmt.pct(a.exam)}</td><td class="n">${fmt.pct(a.teacher)}</td><td class="n">${fmt.pct(a.threshold)}</td>
-          <td>${trio(a)}</td><td class="t">${a.ts ? new Date(a.ts * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</td></tr>`).join("")
-          : `<tr><td colspan="11">${emptyHtml(apiDown() ? "Waiting for the Hearth API" : "No adapters registered yet")}</td></tr>`;
+          <td class="n">${fmt.pct(a.base_rate)}</td><td class="n score-spec">${fmt.pct(a.exam)}</td><td class="n">${multHtml(a)}</td>
+          <td>${duo(a)}</td><td class="t">${a.ts ? new Date(a.ts * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</td></tr>`).join("")
+          : `<tr><td colspan="10">${emptyHtml(apiDown() ? "Waiting for the Hearth API" : "No adapters registered yet")}</td></tr>`;
       }
-      const jobs = s.jobs || [];
+      const jobs = (s.jobs || []).filter((x) => !["failed", "cancelled"].includes(x.status));
       $("#sp-jobs").innerHTML = jobs.length ? jobs.map((x) => `<tr><td class="k soft">${esc(x.id)}</td><td class="k">${esc(x.kind)}</td><td class="k">${x.gpu ?? "—"}</td>
         <td>${chip(x.stopping ? "yielded" : x.status, x.stopping ? "yielding" : x.status)}${x.simulated ? ' <span class="tag tag-sim">Sim</span>' : ""}</td>
         <td><span class="bar"><span class="bar-t"><i style="width:${(x.progress || 0) * 100}%;background:var(--marigold)"></i></span><span class="bar-v">${fmt.pct(x.progress)}</span></span></td>
@@ -636,7 +707,7 @@
         $(".gt-why", el).textContent = why;
         $(".gt-why", el).title = why;
       });
-      const jobs = s.jobs || [];
+      const jobs = (s.jobs || []).filter((x) => !["failed", "cancelled"].includes(x.status));
       $("#gj").innerHTML = jobs.length ? jobs.map((x) => `<tr><td class="k soft">${esc(x.id)}</td><td class="k">${esc(x.kind)}</td><td class="k">${x.gpu ?? "—"}</td>
         <td>${chip(x.stopping ? "yielded" : x.status, x.stopping ? "yielding" : x.status)}${x.simulated ? ' <span class="tag tag-sim">Sim</span>' : ""}</td>
         <td><span class="bar"><span class="bar-t"><i style="width:${(x.progress || 0) * 100}%;background:var(--marigold)"></i></span><span class="bar-v">${fmt.pct(x.progress)}</span></span></td>
@@ -646,69 +717,94 @@
   };
 
   // ---------------------------------------------------------------- bench
+  const TASK_NAMES = {
+    ci_log_triage: "CI log triage", summarize_module: "Summarize module", package_overview: "Package overview",
+    explain_function: "Explain function", failing_test: "Failing test triage", locate_behaviour: "Locate behaviour",
+    commit_message: "Commit message", add_docstrings: "Add docstrings",
+  };
+  const taskName = (t) => TASK_NAMES[t] || String(t).replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  const redHtml = (v) => (v == null ? "—" : `<span class="neg">${v >= 0 ? "−" : "+"}</span>${Math.round(Math.abs(v) * 100)}%`);
+  const okc = (m) => (m ? `<span class="${m.success === m.n ? "ok" : "bad"}">${m.success}/${m.n}</span>` : "—");
+
   const bench = {
     mount(root) {
-      root.innerHTML = `<div class="page"><div class="bench-agents" id="b-agents"></div>
+      root.innerHTML = `<div class="page">
+        <div class="toolbar"><span class="lbl">Run</span><select class="sel" id="b-group"></select><span class="count" id="b-meta"></span></div>
+        <div class="bench-hi" id="b-hi"></div>
         <div class="grid-2">
           <section class="card"><div class="card-h"><span class="card-t">Frontier $ per task</span>
-            <div class="card-m"><span class="legend"><i class="sw" style="background:color-mix(in srgb, var(--coal) 30%, transparent)"></i>Baseline</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
+            <div class="card-m"><span class="legend"><i class="sw" style="background:color-mix(in srgb, var(--coal) 30%, transparent)"></i>Agent alone</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
             <div class="bchart" id="b-chart"></div></section>
           <section class="card"><div class="card-h"><span class="card-t">Frontier tokens per task</span>
-            <div class="card-m"><span class="legend"><i class="sw" style="background:color-mix(in srgb, var(--coal) 30%, transparent)"></i>Baseline</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
+            <div class="card-m"><span class="legend"><i class="sw" style="background:color-mix(in srgb, var(--coal) 30%, transparent)"></i>Agent alone</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
             <div class="bchart" id="b-chart-t"></div></section>
         </div>
-        <section class="card"><div class="card-h"><span class="card-t">Before → after, per task</span><span class="card-m" id="b-meta"></span></div>
+        <section class="card"><div class="card-h"><span class="card-t">Before → after, per task</span><span class="card-m">mean per task over repeats · strongest first</span></div>
           <div class="tbl-wrap"><table class="tbl">
-            <colgroup><col style="width:110px"><col style="width:150px"><col><col><col style="width:64px"><col><col><col style="width:64px"><col style="width:76px"><col style="width:76px"><col style="width:76px"></colgroup>
-            <thead><tr><th>Agent</th><th>Task</th><th class="n">Base tokens</th><th class="n">Base $</th><th>Pass</th><th class="n">Hearth tokens</th><th class="n">Hearth $</th><th>Pass</th><th class="n">Δ tokens</th><th class="n">Δ $</th><th class="n">Deleg.</th></tr></thead>
+            <colgroup><col style="width:110px"><col style="width:170px"><col><col><col style="width:64px"><col><col><col style="width:64px"><col style="width:76px"><col style="width:76px"><col style="width:76px"></colgroup>
+            <thead><tr><th>Agent</th><th>Task</th><th class="n">Alone tokens</th><th class="n">Alone $</th><th>Pass</th><th class="n">Hearth tokens</th><th class="n">Hearth $</th><th>Pass</th><th class="n">Δ tokens</th><th class="n">Δ $</th><th class="n">Deleg.</th></tr></thead>
             <tbody id="b-body"></tbody></table></div></section></div>`;
+      $("#b-group", root).addEventListener("change", (e) => { ui.benchGroup = e.target.value; poll(true); });
     },
     update(s) {
       const b = s.bench;
+      const sel = $("#b-group");
+      const groups = b ? b.groups || [b.group] : [];
+      const gk = groups.join("|") + "|" + (b ? b.group : "");
+      if (sel._k !== gk) { sel._k = gk; sel.innerHTML = groups.map((g) => `<option value="${esc(g)}"${b && g === b.group ? " selected" : ""}>${esc(g)}</option>`).join(""); }
+      sel.hidden = !groups.length;
       const key = b ? JSON.stringify([b.group, b.agents.map((a) => [a.agent, a.usd_reduction])]) : "none";
-      const root = $("#b-agents");
-      if (root._k === key) return;
-      root._k = key;
+      const hi = $("#b-hi");
+      if (hi._k === key) return;
+      hi._k = key;
       if (!b || !b.agents.length) {
-        root.style.setProperty("--n", 1);
-        root.innerHTML = `<section class="card">${emptyHtml("No benchmark run yet", "Run <code>python -m bench.run --agents claude,codex --modes baseline,hearth --tasks all</code> on the dev machine")}</section>`;
+        hi.style.setProperty("--n", 1);
+        hi.innerHTML = `<section class="card">${emptyHtml("No benchmark run yet", "Run <code>python -m bench.run --agents opencode --modes baseline,hearth --tasks all</code> on the dev machine")}</section>`;
         $("#b-chart").innerHTML = ""; $("#b-chart-t").innerHTML = ""; $("#b-body").innerHTML = ""; $("#b-meta").textContent = "";
         return;
       }
-      root.style.setProperty("--n", Math.min(3, b.agents.length));
-      const pct = (v) => v == null ? "—" : `<span class="neg">${v >= 0 ? "−" : "+"}</span>${Math.round(Math.abs(v) * 100)}%`;
-      const okc = (m) => m ? `<span class="${m.success === m.n ? "ok" : "bad"}">${m.success}/${m.n}</span>` : "—";
-      root.innerHTML = b.agents.map((a) => {
-        const mx = Math.max(a.baseline ? a.baseline.usd : 0, a.hearth ? a.hearth.usd : 0, 1e-9);
-        const row = (cls, label, m) => `<div class="${cls}"><span>${label}</span><span class="bar-t"><i style="width:${m ? (m.usd / mx) * 100 : 0}%"></i></span><span class="r">${m ? fmt.usd(m.usd) : "—"}</span><span class="r">${okc(m)}</span></div>`;
-        return `<article class="card ba"><div class="ba-name"><span>${esc(a.label)}</span><span class="mono soft" style="font-weight:400;font-size:11.5px">${a.tasks} tasks · tokens ${pct(a.token_reduction)}</span></div>
-          <div><div class="ba-pct">${pct(a.usd_reduction)}</div><div class="soft" style="font-size:12px">frontier $</div></div>
-          <div class="ba-rows">${row("", "Before", a.baseline)}${row("h", "Hearth", a.hearth)}</div></article>`;
-      }).join("");
+      // Lead with the strongest per-task wins where Hearth stayed correct, then each agent's paired total.
+      const cards = (b.highlights || []).map((t) => `<article class="card bh">
+          <div class="bh-t"><span>${esc(taskName(t.task))}</span><span class="soft">${esc(t.label)}</span></div>
+          <div class="bh-pct">${redHtml(t.usd_reduction)}</div>
+          <div class="bh-s">frontier $ · ${fmt.usd4(t.baseline.usd)} → ${fmt.usd4(t.hearth.usd)}</div>
+          <div class="bh-f">${t.token_reduction > 0 ? `tokens −${Math.round(t.token_reduction * 100)}% · ` : ""}passed ${t.hearth.success}/${t.hearth.n}</div></article>`);
+      b.agents.forEach((a) => {
+        if (!a.baseline || !a.hearth || a.usd_reduction == null) return;
+        cards.push(`<article class="card bh bh-total">
+          <div class="bh-t"><span>Paired total</span><span class="soft">${esc(a.label)} · ${a.tasks} tasks</span></div>
+          <div class="bh-pct">${redHtml(a.usd_reduction)}</div>
+          <div class="bh-s">frontier $ · ${fmt.usd4(a.baseline.usd)} → ${fmt.usd4(a.hearth.usd)}</div>
+          <div class="bh-f">${a.token_reduction > 0 ? `tokens −${Math.round(a.token_reduction * 100)}% · ` : ""}passed ${a.hearth.success}/${a.hearth.n}</div></article>`);
+      });
+      hi.style.setProperty("--n", Math.max(1, Math.min(4, cards.length)));
+      hi.innerHTML = cards.join("");
       const tasks = [];
       b.agents.forEach((a) => (a.per_task || []).forEach((t) => tasks.push({ agent: a.label, ...t })));
-      $("#b-chart").innerHTML = benchChart(tasks, "usd", fmt.usd);
-      $("#b-chart-t").innerHTML = benchChart(tasks, "tokens", fmt.tokens);
-      const d = (v) => v == null ? "—" : `${v >= 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`;
-      $("#b-body").innerHTML = tasks.map((t) => `<tr><td>${esc(t.agent)}</td><td class="k">${esc(t.task)}</td>
+      tasks.sort((x, y) => (y.usd_reduction ?? -9) - (x.usd_reduction ?? -9));
+      $("#b-chart").innerHTML = benchChart(tasks, "usd", fmt.usd4, b.agents.length > 1);
+      $("#b-chart-t").innerHTML = benchChart(tasks, "tokens", fmt.tokens, b.agents.length > 1);
+      const d = (v) => (v == null ? "—" : `${v >= 0 ? "−" : "+"}${Math.round(Math.abs(v) * 100)}%`);
+      $("#b-body").innerHTML = tasks.map((t) => `<tr><td>${esc(t.agent)}</td><td>${esc(taskName(t.task))}</td>
         <td class="n">${t.baseline ? fmt.tokens(t.baseline.tokens) : "—"}</td><td class="n">${t.baseline ? fmt.usd4(t.baseline.usd) : "—"}</td><td>${okc(t.baseline)}</td>
         <td class="n">${t.hearth ? fmt.tokens(t.hearth.tokens) : "—"}</td><td class="n">${t.hearth ? fmt.usd4(t.hearth.usd) : "—"}</td><td>${okc(t.hearth)}</td>
-        <td class="n">${d(t.token_reduction)}</td><td class="n" style="color:var(--chilli)">${d(t.usd_reduction)}</td>
+        <td class="n">${d(t.token_reduction)}</td><td class="n">${d(t.usd_reduction)}</td>
         <td class="n">${t.hearth && t.hearth.delegations != null ? t.hearth.delegations : "—"}</td></tr>`).join("");
       const when = new Date(b.ts * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      $("#b-meta").textContent = `${b.group} · ${when} · ${b.source === "local" ? "bench/results" : "Hearth API"}${/^demo/.test(b.group) ? " · demo data" : ""}`;
+      $("#b-meta").textContent = `${when} · ${b.source === "local" ? "bench/results" : "Hearth API"}${/^demo/.test(b.group) ? " · demo data" : ""}`;
     },
   };
 
-  function benchChart(tasks, key, f) {
+  function benchChart(tasks, key, f, showAgent) {
     if (!tasks.length) return "";
-    const rowH = 22, labelW = 190, W = 560, valW = 64;
+    const rowH = 22, labelW = 170, W = 560, valW = 64;
     const max = Math.max(...tasks.map((t) => Math.max(t.baseline ? t.baseline[key] : 0, t.hearth ? t.hearth[key] : 0)), 1e-9);
     const iw = W - labelW - valW;
     let out = "", y = 0;
     tasks.forEach((t) => {
       const bw = t.baseline ? (t.baseline[key] / max) * iw : 0, hw = t.hearth ? (t.hearth[key] / max) * iw : 0;
-      out += `<text class="ax" x="0" y="${y + 13}" style="font-size:11px;fill:var(--coal)">${esc(t.agent.split(" ")[0])} · ${esc(t.task)}</text>
+      const label = (showAgent ? `${t.agent.split(" ")[0]} · ` : "") + taskName(t.task);
+      out += `<text class="ax" x="0" y="${y + 13}" style="font-size:11px;fill:var(--coal)">${esc(label)}</text>
         <rect class="b-base" x="${labelW}" y="${y + 2}" width="${bw.toFixed(1)}" height="8" rx="1.5"/>
         <rect class="b-hearth" x="${labelW}" y="${y + 11}" width="${hw.toFixed(1)}" height="8" rx="1.5"/>
         <text class="ax" x="${W}" y="${y + 13}" text-anchor="end">${t.hearth ? f(t.hearth[key]) : "—"}</text>`;
@@ -739,6 +835,7 @@
   }
 
   function setView(v) {
+    if (v === "metering") v = "gateway";
     if (!VIEW_IMPL[v]) v = "overview";
     ui.view = v;
     const root = $("#view");
@@ -770,7 +867,8 @@
     inflight = true;
     const view = ui.view;
     try {
-      const r = await fetch(`/api/state?range=${encodeURIComponent(ui.range)}&view=${encodeURIComponent(view)}`, { cache: "no-store" });
+      const bg = view === "bench" && ui.benchGroup ? `&bench_group=${encodeURIComponent(ui.benchGroup)}` : "";
+      const r = await fetch(`/api/state?range=${encodeURIComponent(ui.range)}&view=${encodeURIComponent(view)}${bg}`, { cache: "no-store" });
       if (!r.ok) throw new Error(String(r.status));
       const s = await r.json();
       if (view !== ui.view) return;

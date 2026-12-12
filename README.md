@@ -4,6 +4,8 @@
 
 ComputeWorks hackathon · Track 1: Stop Wasting Compute.
 
+Launch video: [`media/hearth-launch.mp4`](media/hearth-launch.mp4) · Dashboard screenshots: [`docs/screens/`](docs/screens/)
+
 Coding agents spend frontier tokens on grunt work: reading big files, logs and test output, writing commit
 messages. Meanwhile the GPUs a company already owns sit idle (our demo box: 8× RTX A6000, all at 0% when we
 measured). Hearth puts those GPUs to work for the agent.
@@ -76,7 +78,7 @@ context.
 | gpt-5.4-mini | **−26%** ($0.323 → $0.238) | −36% | 16/16 → 16/16 |
 | gpt-5.5 | −7% | −17% | 16/16 → 16/16 |
 
-Biggest single win: CI log triage, −84% cost and −88% tokens. Where Hearth doesn't help yet: tiny targeted lookups,
+Biggest single wins (every run still correct): CI log triage −84% cost / −88% tokens (r2); summarising a module −65% cost, commit messages −41%, whole-package overview −39% (r3, after the `diff_staged` and map-reduce fixes; r3 overall −35% cost). Where Hearth doesn't help yet: tiny targeted lookups,
 where the agent's own grep + 50-line read is already cheap, and runs where the agent re-reads delegated files to
 verify (fixed in the policy since).
 

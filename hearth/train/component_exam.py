@@ -57,7 +57,7 @@ GEN_CONCURRENCY = int(os.environ.get("HEARTH_EXAM_GEN_CONCURRENCY", "8"))
 RENDER_CONCURRENCY = int(os.environ.get("HEARTH_EXAM_RENDER_CONCURRENCY", "8"))
 JUDGE_CONCURRENCY = int(os.environ.get("HEARTH_EXAM_JUDGE_CONCURRENCY", "16"))
 GEN_TEMPERATURE = 0.2
-GEN_MAX_TOKENS = 3500
+GEN_MAX_TOKENS = int(os.environ.get("HEARTH_EXAM_GEN_MAX_TOKENS", "3500"))
 ALLOWED_PACKAGES = ("react", "lucide-react", "@/lib/utils")
 ALLOWED_UI = frozenset(SHADCN_COMPONENTS)
 
@@ -505,8 +505,9 @@ def load_rows(path: Path, n: int) -> list[dict]:
 def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_threshold: float = REL_THRESHOLD,
              gen: Gen | None = None, judge=None, base_model: str = config.HELPER_MODEL,
              sandbox: Path = SANDBOX, results_root: Path = RESULTS, reuse: Path | None = None,
-             teacher_only: bool = False) -> dict:
-    """`reuse`: a previous exam_rows.jsonl; its base/candidate answers are re-graded instead of regenerated."""
+             teacher_only: bool = False, reuse_base: Path | None = None) -> dict:
+    """`reuse`: a previous exam_rows.jsonl; its base/candidate answers are re-graded instead of regenerated.
+    `reuse_base`: take only the base answers from a previous exam_rows.jsonl (same test set); generate the rest."""
     t0 = time.time()
     rows = load_rows(test, n)
     if not rows:
@@ -540,14 +541,15 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
 
     t = time.time()
     prev = {}
-    if reuse:
-        prev = {d["id"]: d for d in (json.loads(ln) for ln in Path(reuse).read_text().splitlines() if ln.strip())}
+    if reuse or reuse_base:
+        prev = {d["id"]: d for d in (json.loads(ln) for ln in Path(reuse or reuse_base).read_text().splitlines()
+                                     if ln.strip())}
 
     def reused(side):
         return [{"code": (prev.get(r["id"]) or {}).get(side), "ms": None, "finish": "reused"} for r in rows]
 
     with ThreadPoolExecutor(2) as ex:
-        fut_base = None if (reuse or teacher_only) else ex.submit(generate, gen, base_model, specs)
+        fut_base = None if (reuse or reuse_base or teacher_only) else ex.submit(generate, gen, base_model, specs)
         fut_cand = ex.submit(gen_candidate) if adapter and not reuse else None
         outs = {"base": fut_base.result() if fut_base else (None if teacher_only else reused("base")),
                 "candidate": fut_cand.result() if fut_cand else (reused("candidate") if adapter else None),
@@ -764,7 +766,7 @@ def render_report(r: dict) -> str:
         if not s:
             return (f'<div class="stat off"><div class="label">{labels[side]}</div><div class="big">&mdash;</div>'
                     f'<div class="meta">not examined</div></div>')
-        hl = " hl" if side == "candidate" else ""
+        hl = " focus" if side == "candidate" else ""
         subs = "".join(f"<li><span>{k}</span><b>{v}</b></li>" for k, v in (
             ("compiles", _pct(s["compile_rate"])), ("renders", _pct(s["render_rate"])),
             ("a11y clean", _pct(s["a11y_clean_rate"])), ("ship-ready", _pct(s["acceptable_rate"])),
@@ -881,7 +883,7 @@ background:color-mix(in srgb,var(--panel-ink) 6%,transparent);font-size:14px;col
 .gate .label{color:color-mix(in srgb,var(--panel-ink) 55%,transparent)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:-28px;position:relative}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 22px 18px;box-shadow:var(--shadow-slip)}
-.stat.hl{outline:2px solid var(--accent);outline-offset:-1px}.stat.off{opacity:.55}
+.stat.focus{outline:2px solid var(--accent);outline-offset:-1px}.stat.off{opacity:.55}
 .stat .label em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--ink);opacity:.6;margin-left:6px}
 .big{font-family:var(--serif);font-weight:320;font-size:56px;letter-spacing:-.03em;line-height:1;margin:12px 0 4px;font-variation-settings:"SOFT" 50}
 .stat .meta{font-family:var(--mono);font-size:11.5px;color:var(--soft)}
@@ -985,6 +987,8 @@ def main(argv=None) -> int:
     ap.add_argument("--register", action="store_true")
     ap.add_argument("--reuse", type=Path, default=None,
                     help="re-grade the base/candidate answers of a previous exam_rows.jsonl instead of generating")
+    ap.add_argument("--reuse-base", type=Path, default=None,
+                    help="reuse only the base answers of a previous exam_rows.jsonl (same test set)")
     ap.add_argument("--grade-train", nargs=3, metavar=("TRAIN", "OUT", "STATS"), default=None,
                     help="teacher-only verification of a training set: keep the rows that pass every check")
     ap.add_argument("--make-samples", type=Path, default=None, help="write teacher-answered sample rows and exit")
@@ -1008,7 +1012,8 @@ def main(argv=None) -> int:
         else:
             adapter_id = "baseline"
     r = run_exam(a.test, a.adapter, adapter_id, n=a.n, rel_threshold=a.rel_threshold, gen=Gen(a.vllm_url),
-                 base_model=a.base_model, reuse=a.reuse)
+                 base_model=a.base_model, reuse=a.reuse,
+                 reuse_base=a.reuse_base)
     print(json.dumps({k: r.get(k) for k in ("adapter_id", "passed", "reason", "pass_rate", "base_pass_rate",
                                             "teacher_pass_rate", "ratio_to_teacher", "threshold", "n", "timings",
                                             "elapsed_s")}, indent=2))

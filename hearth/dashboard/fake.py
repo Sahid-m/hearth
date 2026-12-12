@@ -253,8 +253,17 @@ def create_app(sim: Sim) -> FastAPI:
         return sim.q("SELECT * FROM adapters ORDER BY ts DESC")
 
     @app.get("/v1/bench")
-    def bench():
-        return sim.q("SELECT * FROM bench_runs ORDER BY ts DESC")
+    def bench(run_group: str | None = None):
+        if not run_group:
+            latest = sim.q("SELECT run_group FROM bench_runs ORDER BY ts DESC LIMIT 1")
+            run_group = latest[0]["run_group"] if latest else None
+        return {"run_group": run_group,
+                "runs": sim.q("SELECT * FROM bench_runs WHERE run_group=? ORDER BY ts ASC", (run_group,))}
+
+    @app.get("/v1/bench/groups")
+    def bench_groups():
+        return sim.q("SELECT run_group, MIN(ts) AS started, MAX(ts) AS ended, COUNT(*) AS n FROM bench_runs "
+                     "GROUP BY run_group ORDER BY ended DESC")
 
     @app.get("/v1/gpus")
     def gpus():
