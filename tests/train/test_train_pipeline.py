@@ -1,0 +1,91 @@
+import json
+
+import httpx
+import pytest
+
+from hearth.common import config, db
+from hearth.train import exam as exam_mod
+from hearth.train import pipeline as P
+from hearth.train import registry as registry_mod
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(config, "ADAPTER_DIR", tmp_path / "adapters")
+    ds = tmp_path / "data" / "datasets" / "commit_msg"
+    ds.mkdir(parents=True)
+    (ds / "train.jsonl").write_text('{"messages": [], "meta": {}}\n')
+    (ds / "test.jsonl").write_text('{"messages": [], "meta": {}}\n')
+    (ds / "stats.json").write_text(json.dumps({"n_train": 480, "n_test": 120}))
+    dbp = tmp_path / "h.db"
+
+    def down(req):
+        raise httpx.ConnectError("api down")
+
+    real = registry_mod.Registry
+    monkeypatch.setattr(registry_mod, "Registry",
+                        lambda: real(api_url="http://api", vllm_url="http://vllm", db_path=dbp,
+                                     http=httpx.Client(transport=httpx.MockTransport(
+                                         lambda r: down(r) if r.url.host == "api" else httpx.Response(200)))))
+    return tmp_path, dbp
+
+
+def fake_lora_ok(kind, data, run_dir, extra):
+    (run_dir / "final").mkdir(parents=True)
+    (run_dir / "final" / "adapter_config.json").write_text("{}")
+    (run_dir / "train_meta.json").write_text(json.dumps({"n_train": 470, "base": "Qwen/Qwen3-4B-Instruct-2507"}))
+    return 0
+
+
+def fake_exam(passed):
+    def run(kind, final, n, threshold, data_dir):
+        r = {"passed": passed, "reason": "x", "n": 120, "pass_rate": 0.9 if passed else 0.5, "base_pass_rate": 0.4,
+             "teacher_pass_rate": 0.95, "threshold": threshold, "latency_p50_ms": {"candidate": 300, "base": 320}}
+        (final.parent / "exam.json").write_text(json.dumps(r))
+        return r
+    return run
+
+
+def test_pipeline_happy_path_promotes_via_db_fallback(env, monkeypatch):
+    tmp, dbp = env
+    monkeypatch.setattr(P, "run_lora", fake_lora_ok)
+    monkeypatch.setattr(exam_mod, "run_exam", fake_exam(True))
+    assert P.main(["--kind", "commit_msg", "--skip-data", "--promote"]) == 0
+    row = db.connect(dbp).execute("SELECT * FROM adapters").fetchone()
+    assert row["status"] == "live" and row["n_train"] == 470 and row["exam_pass_rate"] == 0.9
+    assert row["path"].endswith("/final") and row["id"].startswith("ad_")
+
+    # rerun: every stage is skipped (no training, no exam) and the row is upserted
+    monkeypatch.setattr(P, "run_lora", lambda *a: pytest.fail("should not retrain"))
+    monkeypatch.setattr(exam_mod, "run_exam", lambda *a, **k: pytest.fail("should not re-exam"))
+    assert P.main(["--kind", "commit_msg", "--skip-data", "--adapter-id", row["id"]]) == 0
+
+
+def test_pipeline_failed_exam_registers_failed_not_promoted(env, monkeypatch):
+    tmp, dbp = env
+    monkeypatch.setattr(P, "run_lora", fake_lora_ok)
+    monkeypatch.setattr(exam_mod, "run_exam", fake_exam(False))
+    assert P.main(["--kind", "commit_msg", "--skip-data", "--promote"]) == 1
+    assert db.connect(dbp).execute("SELECT status FROM adapters").fetchone()[0] == "failed"
+
+
+def test_pipeline_yield_exits_75_and_resumes_same_adapter(env, monkeypatch):
+    tmp, dbp = env
+    seen = []
+
+    def yielding(kind, data, run_dir, extra):
+        seen.append(run_dir.name)
+        return 75
+
+    monkeypatch.setattr(P, "run_lora", yielding)
+    assert P.main(["--kind", "commit_msg", "--skip-data"]) == 75
+    assert P.main(["--kind", "commit_msg", "--skip-data"]) == 75
+    assert seen[0] == seen[1]  # resumed the unfinished run, not a new adapter id
+    assert P.main(["--kind", "commit_msg", "--skip-data", "--new"]) == 75
+    assert seen[2] != seen[0]
+
+
+def test_skip_data_requires_dataset(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path / "empty")
+    assert P.main(["--kind", "commit_msg", "--skip-data"]) == 2
