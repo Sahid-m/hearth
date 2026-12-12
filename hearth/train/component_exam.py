@@ -57,7 +57,11 @@ GEN_CONCURRENCY = int(os.environ.get("HEARTH_EXAM_GEN_CONCURRENCY", "8"))
 RENDER_CONCURRENCY = int(os.environ.get("HEARTH_EXAM_RENDER_CONCURRENCY", "8"))
 JUDGE_CONCURRENCY = int(os.environ.get("HEARTH_EXAM_JUDGE_CONCURRENCY", "16"))
 GEN_TEMPERATURE = 0.2
-GEN_MAX_TOKENS = int(os.environ.get("HEARTH_EXAM_GEN_MAX_TOKENS", "3500"))
+GEN_MAX_TOKENS = int(os.environ.get("HEARTH_EXAM_GEN_MAX_TOKENS", "8192"))
+# Repetition guard, applied identically to base and candidate (vLLM sampling extension).
+REPETITION_PENALTY = float(os.environ.get("HEARTH_EXAM_REPETITION_PENALTY", "1.05"))
+# Verified generation: repair rounds (compile errors fed back to the same model); 0 = raw model only.
+VERIFY_ROUNDS = int(os.environ.get("HEARTH_EXAM_VERIFY_ROUNDS", "2"))
 ALLOWED_PACKAGES = ("react", "lucide-react", "@/lib/utils")
 ALLOWED_UI = frozenset(SHADCN_COMPONENTS)
 
@@ -462,7 +466,7 @@ class Gen:
         t0 = time.time()
         r = self.http.post(f"{self.url}/v1/chat/completions",
                            json={"model": model, "messages": messages, "max_tokens": GEN_MAX_TOKENS,
-                                 "temperature": GEN_TEMPERATURE})
+                                 "temperature": GEN_TEMPERATURE, "repetition_penalty": REPETITION_PENALTY})
         r.raise_for_status()
         ch = r.json()["choices"][0]
         return ch["message"]["content"] or "", (time.time() - t0) * 1000, ch.get("finish_reason")
@@ -485,6 +489,35 @@ def generate(gen: Gen, model: str, specs: list[str]) -> list[dict]:
     return pmap(one, specs, workers=GEN_CONCURRENCY, label=f"gen:{model}")
 
 
+def ask_many(gen: Gen, model: str, convs: dict) -> dict:
+    """Batched repair turns: {key: messages} -> {key: code or None}."""
+    from hearth.train.llm import pmap
+
+    keys = list(convs)
+
+    def one(k):
+        for attempt in range(2):
+            try:
+                return strip_fences(gen.chat(model, convs[k])[0]) or None
+            except Exception:  # noqa: BLE001
+                time.sleep(1 + attempt)
+        return None
+
+    return dict(zip(keys, pmap(one, keys, workers=GEN_CONCURRENCY, label=f"repair:{model}")))
+
+
+def check_codes(sandbox: Path, codes: dict[tuple[str, str], str]) -> dict[tuple[str, str], list[str]]:
+    """Static check + ONE tsc over the given files -> {key: problem lines} (empty list = compiles)."""
+    with sandbox_lock(sandbox):
+        write_gen(sandbox, codes)
+        _, errs, _ = typecheck(sandbox)
+    out = {}
+    for k, code in codes.items():
+        st = check_static(code)
+        out[k] = st["problems"] + [f"line {e['line']}:{e['col']} {e['code']}: {e['msg']}" for e in errs.get(k, [])]
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ exam
 
 def load_rows(path: Path, n: int) -> list[dict]:
@@ -505,7 +538,7 @@ def load_rows(path: Path, n: int) -> list[dict]:
 def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_threshold: float = REL_THRESHOLD,
              gen: Gen | None = None, judge=None, base_model: str = config.HELPER_MODEL,
              sandbox: Path = SANDBOX, results_root: Path = RESULTS, reuse: Path | None = None,
-             teacher_only: bool = False, reuse_base: Path | None = None) -> dict:
+             teacher_only: bool = False, reuse_base: Path | None = None, verify_rounds: int = VERIFY_ROUNDS) -> dict:
     """`reuse`: a previous exam_rows.jsonl; its base/candidate answers are re-graded instead of regenerated.
     `reuse_base`: take only the base answers from a previous exam_rows.jsonl (same test set); generate the rest."""
     t0 = time.time()
@@ -527,17 +560,18 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
     timings: dict[str, float] = {}
 
     # 1. generation: base and candidate in parallel (each with GEN_CONCURRENCY in flight)
+    cand_name = f"cand-{adapter_id}"
+    cand_loaded = False
+
     def gen_candidate():
-        name = f"cand-{adapter_id}"
+        nonlocal cand_loaded
         try:
-            gen.load_lora(name, str(adapter))
+            gen.load_lora(cand_name, str(adapter))
+            cand_loaded = True
         except Exception as e:  # noqa: BLE001 - cannot examine -> fail closed
             errors.append(f"candidate load failed: {e}"[:500])
             return [{"code": None, "ms": None, "finish": None, "error": "adapter not loaded"}] * len(rows)
-        try:
-            return generate(gen, name, specs)
-        finally:
-            gen.unload_lora(name)
+        return generate(gen, cand_name, specs)
 
     t = time.time()
     prev = {}
@@ -555,6 +589,45 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
                 "candidate": fut_cand.result() if fut_cand else (reused("candidate") if adapter else None),
                 "teacher": [{"code": r["teacher"], "ms": None, "finish": "stop"} for r in rows]}
     timings["generate_s"] = round(time.time() - t, 1)
+
+    # 1b. verified generation: compile-check base and candidate together, feed errors back to the same model
+    verify: dict[str, dict] = {}
+    try:
+        repair_sides = [s for s in ("base", "candidate") if s in sides and outs.get(s)
+                        and not (s == "base" and (reuse or reuse_base)) and not (s == "candidate" and reuse)]
+        if verify_rounds > 0 and repair_sides:
+            from hearth.train.component_verify import verify_and_repair
+
+            t = time.time()
+            model_of = {"base": base_model, "candidate": cand_name}
+            codes = {(s, r["id"]): outs[s][i]["code"] for s in repair_sides for i, r in enumerate(rows)}
+            convs = {(s, r["id"]): messages_for(Kind.component, r["spec"], "") for s in repair_sides for r in rows}
+
+            def ask(batch):
+                out = {}
+                with ThreadPoolExecutor(2) as ex:
+                    futs = [ex.submit(ask_many, gen, model_of[s], {k: v for k, v in batch.items() if k[0] == s})
+                            for s in repair_sides]
+                    for f in futs:
+                        out |= f.result()
+                return out
+
+            v = verify_and_repair(codes, convs, lambda c: check_codes(sandbox, c), ask, rounds=verify_rounds)
+            for s in repair_sides:
+                keys = [(s, r["id"]) for r in rows]
+                for i, k in enumerate(keys):
+                    outs[s][i] = dict(outs[s][i]) | {"code": v["codes"][k], "repair_rounds": v["rounds"][k],
+                                                     "raw_compiles": v["ok_before"][k]}
+                n_ = len(keys)
+                verify[s] = {"rounds_max": verify_rounds,
+                             "compile_rate_raw": round(sum(v["ok_before"][k] for k in keys) / n_, 4),
+                             "compile_rate_verified": round(sum(v["ok_after"][k] for k in keys) / n_, 4),
+                             "mean_repair_rounds": round(sum(v["rounds"][k] for k in keys) / n_, 3),
+                             "repaired": sum((not v["ok_before"][k]) and v["ok_after"][k] for k in keys)}
+            timings["verify_s"] = round(time.time() - t, 1)
+    finally:
+        if cand_loaded:
+            gen.unload_lora(cand_name)
 
     answers = {(s, r["id"]): outs[s][i]["code"] for s in sides for i, r in enumerate(rows)
                if outs[s][i]["code"]}
@@ -633,7 +706,8 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
                   "a11y_violations": ((render or {}).get("a11y") or {}).get("violations", [])[:8],
                   "shot": os.path.relpath(shot, out_dir) if shot else None}
             graded[s].append(g)
-    summary = {s: summarize_side(graded[s], [o["ms"] for o in outs[s]]) for s in sides}
+    summary = {s: summarize_side(graded[s], [o["ms"] for o in outs[s]]) | (
+        {"verify": verify[s]} if s in verify else {}) for s in sides}
     infra_error = "; ".join(errors) or None
     g = decide(summary.get("candidate"), summary.get("base"), summary.get("teacher"), rel_threshold, infra_error)
 
@@ -648,7 +722,8 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
     result = {
         "kind": str(Kind.component), "adapter_id": adapter_id, "adapter_path": adapter, "n": len(rows),
         "judge_model": getattr(judge, "model", None), "base_model": base_model, "ts": time.time(),
-        "sides": sides, "passed": g["passed"], "reason": g["reason"], "gate_mode": g.get("mode", "relative"),
+        "sides": sides, "verify_rounds": verify_rounds if verify else 0, "gen_max_tokens": GEN_MAX_TOKENS,
+        "repetition_penalty": REPETITION_PENALTY, "passed": g["passed"], "reason": g["reason"], "gate_mode": g.get("mode", "relative"),
         "rel_threshold": rel_threshold, "threshold_abs": g.get("threshold_abs"), "threshold": g.get("threshold_abs"),
         "ratio_to_teacher": g.get("ratio"),
         "candidate": cand, "base": summary.get("base"), "teacher": summary.get("teacher"),
@@ -756,7 +831,9 @@ def render_report(r: dict) -> str:
     """Static, self-contained (except fonts) side-by-side gallery in the Midnight Cobalt theme."""
     e = html.escape
     sides = r["sides"]
-    labels = {"base": "Base model", "candidate": "Specialist", "teacher": "Teacher"}
+    verified = bool(r.get("verify_rounds"))
+    labels = {"base": "Base model" + (" + verify" if verified else ""),
+              "candidate": "Specialist" + (" + verify" if verified else ""), "teacher": "Teacher"}
     models = {"base": r.get("base_model") or "helper", "candidate": f"cand-{r['adapter_id']}",
               "teacher": config.TEACHER_MODEL}
     cols = ["base", "candidate", "teacher"]
@@ -767,13 +844,17 @@ def render_report(r: dict) -> str:
             return (f'<div class="stat off"><div class="label">{labels[side]}</div><div class="big">&mdash;</div>'
                     f'<div class="meta">not examined</div></div>')
         hl = " focus" if side == "candidate" else ""
+        vf = s.get("verify")
+        raw = (f'<div class="meta vline">raw compile {_pct(vf["compile_rate_raw"])} &rarr; verified '
+               f'{_pct(vf["compile_rate_verified"])} &middot; {vf["mean_repair_rounds"]:.2f} repair rounds/answer</div>'
+               if vf else ('<div class="meta vline">frontier answer, used as-is</div>' if verified else ""))
         subs = "".join(f"<li><span>{k}</span><b>{v}</b></li>" for k, v in (
             ("compiles", _pct(s["compile_rate"])), ("renders", _pct(s["render_rate"])),
             ("a11y clean", _pct(s["a11y_clean_rate"])), ("ship-ready", _pct(s["acceptable_rate"])),
             ("polish", "n/a" if s["mean_polish"] is None else f"{s['mean_polish']:.1f}/5")))
         return (f'<div class="stat{hl}"><div class="label">{labels[side]} <em>{e(models[side])}</em></div>'
                 f'<div class="big">{_pct(s["pass_rate"])}</div><div class="meta">pass rate &middot; n={s["n"]}</div>'
-                f'<ul class="subs">{subs}</ul></div>')
+                f'{raw}<ul class="subs">{subs}</ul></div>')
 
     def chip(ok, text, title=""):
         cls = "ok" if ok else ("na" if ok is None else "bad")
@@ -813,6 +894,11 @@ def render_report(r: dict) -> str:
         for ex in r["examples"])
     passed = r["passed"]
     verdict = "PROMOTED" if passed else ("BASELINE RUN" if not r.get("candidate") else "HELD BACK")
+    verify_line = (f'<p class="lede verify"><b>Verified generation.</b> The served system is the local model plus a '
+                   f'local verifier: if an answer fails the import check or <code>tsc --strict</code>, the errors go '
+                   f'back to the same model for up to {r["verify_rounds"]} repair turns. Base and specialist get the '
+                   f'identical loop; the teacher answers once. Everything below is then checked as usual.</p>'
+                   if verified else "")
     tm = r.get("timings") or {}
     timing = " &middot; ".join(f"{k.replace('_s', '')} {v}s" for k, v in tm.items())
     return f"""<!doctype html>
@@ -828,6 +914,7 @@ def render_report(r: dict) -> str:
   <p class="lede">Every answer is written into a strict TypeScript sandbox, type-checked with <code>tsc</code>, bundled
   with Vite, rendered in Chromium, scanned with axe-core and shown blind to a vision judge. A specialist only serves
   traffic if it passes at least {r['rel_threshold']:.0%} as often as the teacher and beats the base model.</p>
+  {verify_line}
   <div class="gate {'pass' if passed else 'fail'}"><span class="label">gate</span><b>{verdict}</b><span>{e(r['reason'] or '')}</span></div>
 </div></header>
 <section class="stats wrap">{"".join(stat(s) for s in cols)}</section>
@@ -887,6 +974,9 @@ background:color-mix(in srgb,var(--panel-ink) 6%,transparent);font-size:14px;col
 .stat .label em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--ink);opacity:.6;margin-left:6px}
 .big{font-family:var(--serif);font-weight:320;font-size:56px;letter-spacing:-.03em;line-height:1;margin:12px 0 4px;font-variation-settings:"SOFT" 50}
 .stat .meta{font-family:var(--mono);font-size:11.5px;color:var(--soft)}
+.stat .vline{margin-top:8px;color:var(--ink);opacity:.75}
+.lede.verify{border-left:2px solid var(--accent-hi);padding-left:14px;margin-top:-10px}
+.lede.verify b{color:var(--panel-ink);font-weight:600}
 .subs{list-style:none;margin:16px 0 0;padding:12px 0 0;border-top:1px dashed var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .subs li{display:flex;flex-direction:column;gap:3px}.subs span{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
 .subs b{font-family:var(--mono);font-weight:500;font-size:14px}
