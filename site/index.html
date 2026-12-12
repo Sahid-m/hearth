@@ -24,6 +24,9 @@
       var T = ["ember", "cobalt", "graphite", "arctic", "moss", "mono", "violet"], t = null;
       try { t = new URLSearchParams(location.search).get("theme"); if (T.indexOf(t) < 0) t = localStorage.getItem("hearth-theme"); } catch (e) {}
       document.documentElement.setAttribute("data-theme", T.indexOf(t) < 0 ? "cobalt" : t);
+      var V = ["a", "b", "c"], v = null;
+      try { v = new URLSearchParams(location.search).get("hero"); if (V.indexOf(v) < 0) v = localStorage.getItem("hearth-hero"); } catch (e) {}
+      document.documentElement.setAttribute("data-hero", V.indexOf(v) < 0 ? "a" : v);
     })();
     // Hide reveal targets only when JS runs; un-hide everything if app.js hasn't started within 3.5 s.
     document.documentElement.classList.add('js');
@@ -58,33 +61,33 @@
       <div class="hero-shade"></div>
     </div>
 
-    <div class="hero-glass">
-      <div class="gchip" aria-hidden="true">
-        <p class="gchip-top label"><span>GPU0</span><b>0% → serving</b></p>
-        <svg viewBox="0 0 200 34" preserveAspectRatio="none">
-          <defs><linearGradient id="sp-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent-hi)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--accent-hi)" stop-opacity="0"/></linearGradient></defs>
-          <path class="sp-base" d="M0 31 H200"/>
-          <path class="sp-line" d="M0 31 L70 31 C84 31 88 12 100 10 S122 6 134 9 S160 5 172 8 S192 6 200 7"/>
-        </svg>
-      </div>
-      <figure class="gcard" aria-label="A real delegation, replayed: OpenCode calls hearth_delegate with the path hearth/api/app.py. GPU0 running Qwen3-4B reads 6,279 tokens and answers with every endpoint and its line number. About 6,400 tokens kept out of the frontier context, in 4.1 seconds.">
-        <header class="gc-head label" aria-hidden="true"><span><i class="live-dot"></i>One real delegation</span><span>replay</span></header>
-        <div class="gc-body" aria-hidden="true">
-          <p class="gc-line" data-k="1"><span class="gc-t"><span class="gc-who">opencode</span> <span class="gc-arrow">→</span> <b>hearth_delegate</b>(paths=[<s>"hearth/api/app.py"</s>])</span></p>
-          <div class="gc-line gc-gpu" data-k="2"><p><span class="gc-t">GPU0 · Qwen3-4B · reading <b data-count="6279">6,279</b> tokens</span></p><div class="gc-prog"><span></span></div></div>
-          <ol class="gc-ans">
-            <li data-k="3"><span class="gc-t">POST /v1/tasks</span><i>line 100</i></li>
-            <li data-k="4"><span class="gc-t">GET&nbsp; /v1/tasks/{task_id}</span><i>line 178</i></li>
-            <li data-k="5"><span class="gc-t">POST /v1/feedback</span><i>line 185</i></li>
-            <li data-k="6"><span class="gc-t">GET&nbsp; /v1/ledger</span><i>line 197</i></li>
-            <li class="gc-more" data-k="7"><span class="gc-t">+ 9 more, 13 lines in all</span></li>
-          </ol>
+    <!-- Hero right side: three variants, switched by the HERO pill or ?hero=a|b|c (default A). -->
+    <div class="hero-alt hero-a">
+      <figure class="shot">
+        <div class="shot-tilt">
+          <div class="shot-frame">
+            <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot-url">127.0.0.1:8080 · Hearth dashboard</span></div>
+            <img src="/assets/dashboard-live.jpg" width="2880" height="1800" decoding="async" fetchpriority="high"
+              alt="The Hearth dashboard, captured live: $7.81 net saved today, 2.72M tokens kept out of the frontier, 148 delegated tasks, GPU0 serving and GPU1 training a specialist, and the live activity feed.">
+          </div>
         </div>
-        <footer class="gc-foot" data-k="8" aria-hidden="true">
-          <p><b class="gc-big">≈<span data-count="6400">6,400</span></b><span class="label">tokens kept out</span></p>
-          <p><b class="gc-big">4.1<small>s</small></b><span class="label">on GPU0</span></p>
-        </footer>
+        <div class="shot-glow" aria-hidden="true"></div>
       </figure>
+    </div>
+
+    <div class="hero-alt hero-b" aria-labelledby="hb-title">
+      <p class="label hb-k" id="hb-title">CI log triage · frontier cost per run</p>
+      <p class="hb-big" aria-label="84 percent lower"><span class="hb-minus">−</span><span data-hb-count>84</span><span class="hb-pct">%</span></p>
+      <div class="hb-bars">
+        <div class="hb-row"><span class="label">Before</span><div class="hb-track"><i class="hb-before"></i></div><b>$0.0271</b></div>
+        <div class="hb-row"><span class="label">Hearth</span><div class="hb-track"><i class="hb-after"></i></div><b>$0.0045</b></div>
+      </div>
+      <ul class="hb-meta"><li><b>−88%</b> tokens</li><li><b>2/2</b> still correct</li></ul>
+      <p class="label hb-cap">OpenCode · gpt-5.4-mini · measured, 2 runs</p>
+    </div>
+
+    <div class="hero-alt hero-c">
+      <p class="label hc-cap"><span class="hc-dot" aria-hidden="true"></span>8 × A6000 · GPU0 serving · GPU1 training</p>
     </div>
 
     <div class="shell hero-copy">
@@ -576,7 +579,14 @@ command = "hearth-mcp"
   </section>
 </main>
 
-<!-- Theme picker: try colour themes; the choice persists (localStorage) and is shareable (?theme=). -->
+<!-- Preview dock: hero variant + colour theme. Both persist (localStorage) and are shareable (?hero=, ?theme=). -->
+<div class="dock">
+<div class="herosw" role="group" aria-label="Hero variant">
+  <span class="label herosw-k" aria-hidden="true">Hero</span>
+  <button type="button" data-hero="a" aria-pressed="true" title="A · Product shot"><span aria-hidden="true">A</span><span class="sr-only">A, product shot</span></button>
+  <button type="button" data-hero="b" aria-pressed="false" title="B · One number"><span aria-hidden="true">B</span><span class="sr-only">B, one number</span></button>
+  <button type="button" data-hero="c" aria-pressed="false" title="C · Nothing"><span aria-hidden="true">C</span><span class="sr-only">C, headline only</span></button>
+</div>
 <div class="tp" data-open="false">
   <div class="tp-panel" id="tp-panel" hidden>
     <p class="label tp-title" id="tp-title">Colour theme</p>
@@ -593,6 +603,7 @@ command = "hearth-mcp"
   <button type="button" class="tp-toggle" aria-expanded="false" aria-controls="tp-panel">
     <span class="tp-sw tp-sw-now" aria-hidden="true"></span><span class="tp-label">Theme</span><span class="tp-name">Midnight Cobalt</span>
   </button>
+</div>
 </div>
 </body>
 </html>

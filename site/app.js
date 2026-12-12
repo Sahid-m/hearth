@@ -79,6 +79,7 @@
       var y = window.scrollY, vh = window.innerHeight;
       if (y > 24) root.setAttribute("data-scrolled", ""); else root.removeAttribute("data-scrolled");
       heroLive = y < vh * 1.05;
+      if (shot && !reduce) shot.style.setProperty("--tilt", (1 - clamp01(y / (vh * 0.55))).toFixed(4));
       if (platform) {
         var step = String(Math.min(3, Math.floor(progress(platform).p * 4)));
         if (platform.getAttribute("data-step") !== step) platform.setAttribute("data-step", step);
@@ -291,41 +292,31 @@
     document.addEventListener("hearth:theme", function () { [60, 180, 360].forEach(function (ms) { setTimeout(function () { endScene.colors(); lastEndZ = -1; onScroll(); }, ms); }); });
   } else if (endCanvas) endCanvas.style.display = "none";
 
-  /* ---------- Glass card: type the real delegation in, line by line, then loop ---------- */
-  var gcard = $(".gcard");
-  if (gcard) {
-    var steps = $$("[data-k]", gcard);
-    steps.forEach(function (el) { var t = $(".gc-t", el); if (t) t.style.setProperty("--n", t.textContent.length + 1); });
-    if (reduce || small) {
-      gcard.classList.add("static");
-      steps.forEach(function (el) { el.classList.add("on"); });
-    } else {
-      var at = [500, 2300, 4400, 4800, 5200, 5600, 6100, 6700];
-      var readN = $(".gc-gpu [data-count]", gcard), keptN = $(".gc-foot [data-count]", gcard);
-      var timers = [], running = false;
-      var cycle = function () {
-        running = true;
-        gcard.classList.remove("fade");
-        steps.forEach(function (el) { el.classList.remove("on", "typing"); });
-        readN.textContent = "0"; keptN.textContent = "0";
-        steps.forEach(function (el) {
-          var k = Number(el.getAttribute("data-k"));
-          timers.push(setTimeout(function () {
-            steps.forEach(function (s) { s.classList.remove("typing"); });
-            el.classList.add("on", "typing");
-            if (k === 2) countUp(readN, 6279, 2200);
-            if (k === 8) { el.classList.remove("typing"); countUp(keptN, 6400, 1300); }
-          }, at[k - 1]));
-        });
-        timers.push(setTimeout(function () { gcard.classList.add("fade"); }, 12500));
-        timers.push(setTimeout(function () { timers = []; running = false; if (heroLive && !document.hidden) cycle(); }, 13600));
-      };
-      setTimeout(cycle, 300);
-      var resume = function () { if (!running && heroLive && !document.hidden) cycle(); };
-      document.addEventListener("visibilitychange", resume);
-      window.addEventListener("scroll", function () { if (!running && heroLive) resume(); }, { passive: true });
+  /* ---------- Hero variants: A product shot · B one number · C headline only ---------- */
+  var HEROES = ["a", "b", "c"];
+  var shot = $(".shot");
+  var heroB = $(".hero-b");
+  var playB = function () {
+    if (!heroB) return;
+    heroB.classList.remove("played");
+    var n = $("[data-hb-count]", heroB);
+    if (reduce) { heroB.classList.add("played"); n.textContent = "84"; return; }
+    void heroB.offsetWidth; // restart the transition
+    setTimeout(function () { heroB.classList.add("played"); countUp(n, 84, 1800); }, 60);
+  };
+  var setHero = function (v, persist) {
+    if (HEROES.indexOf(v) < 0) v = "a";
+    root.setAttribute("data-hero", v);
+    $$(".herosw button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-hero") === v)); });
+    if (persist) {
+      try { localStorage.setItem("hearth-hero", v); } catch (e) { /* private mode */ }
+      try { var u = new URL(location.href); u.searchParams.set("hero", v); history.replaceState(null, "", u); } catch (e) { /* file:// */ }
     }
-  }
+    if (v === "b") playB();
+    onScroll();
+  };
+  $$(".herosw button").forEach(function (b) { b.addEventListener("click", function () { setHero(b.getAttribute("data-hero"), true); }); });
+  setHero(root.getAttribute("data-hero"), false);
 
   /* ---------- Hero trace: replay loop ---------- */
   var trace = $(".trace");
