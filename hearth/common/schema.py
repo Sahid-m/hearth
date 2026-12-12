@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY,
   ts REAL NOT NULL,
   client TEXT NOT NULL,
+  repo_hash TEXT,
   kind TEXT NOT NULL,
   instruction TEXT NOT NULL,
   content TEXT,
