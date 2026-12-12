@@ -27,8 +27,8 @@ ANTHROPIC_UPSTREAM = _env("HEARTH_ANTHROPIC_UPSTREAM", "https://api.anthropic.co
 
 HELPER_MODEL = _env("HEARTH_HELPER_MODEL", "helper")  # vLLM --served-model-name for the base model
 BASE_MODEL = _env("HEARTH_BASE_MODEL", "Qwen/Qwen3-4B-Instruct-2507")
-TEACHER_MODEL = _env("HEARTH_TEACHER_MODEL", "gpt-5-mini")
-JUDGE_MODEL = _env("HEARTH_JUDGE_MODEL", "gpt-5-mini")
+TEACHER_MODEL = _env("HEARTH_TEACHER_MODEL", "gpt-5.4-mini")
+JUDGE_MODEL = _env("HEARTH_JUDGE_MODEL", "gpt-5.4-mini")
 
 RUNTIME_DIR = Path(_env("HEARTH_RUNTIME_DIR", str(Path.home() / "hearth-rt")))
 DB_PATH = Path(_env("HEARTH_DB", str(RUNTIME_DIR / "data" / "hearth.db")))

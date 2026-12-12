@@ -15,6 +15,7 @@ import hashlib
 import json
 import random
 import re
+import os
 import subprocess
 import sys
 import time
@@ -85,14 +86,18 @@ def git(repo: Path, *args: str, input_text: str | None = None, check: bool = Tru
     return r.stdout
 
 
+# Blobless clones need git >= ~2.36 to batch lazy fetches; brunel has 2.25, so default to full shallow clones.
+BLOBLESS = os.environ.get("HEARTH_CLONE_BLOBLESS", "0") == "1"
+
+
 def clone_repo(slug: str, repos_dir: Path, depth: int = CLONE_DEPTH) -> Path:
     dest = repos_dir / slug.replace("/", "__")
     if (dest / "HEAD").exists() or (dest / ".git").exists():
         return dest
     repos_dir.mkdir(parents=True, exist_ok=True)
     url = f"https://github.com/{slug}.git"
-    print(f"[data] cloning {slug} (blobless, depth {depth})", file=sys.stderr, flush=True)
-    subprocess.run(["git", "clone", "--filter=blob:none", f"--depth={depth}", "--single-branch", "--no-tags",
+    print(f"[data] cloning {slug} ({'blobless, ' if BLOBLESS else ''}depth {depth})", file=sys.stderr, flush=True)
+    subprocess.run(["git", "clone", *(["--filter=blob:none"] if BLOBLESS else []), f"--depth={depth}", "--single-branch", "--no-tags",
                     "--bare", url, str(dest)], check=True, capture_output=True, text=True, timeout=1200)
     return dest
 
@@ -100,7 +105,7 @@ def clone_repo(slug: str, repos_dir: Path, depth: int = CLONE_DEPTH) -> Path:
 def prefetch_blobs(repo: Path, oids: list[str]) -> None:
     """Batch-fetch blobs a blobless clone is missing, instead of one lazy round-trip per object."""
     oids = sorted(set(o for o in oids if o and set(o) != {"0"}))
-    if not oids:
+    if not oids or not BLOBLESS:
         return
     # Don't probe with `cat-file --batch-check`: in a partial clone that lazily fetches each missing object.
     # Re-requesting blobs we already have is cheap; the server just sends them again.
