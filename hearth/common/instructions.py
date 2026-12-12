@@ -15,8 +15,7 @@ Delegate first:
 - Summaries, architecture overviews, explaining code, locating behaviour, commit messages, docstrings, test stubs,
   boilerplate, UI components, format conversions, first-pass review.
 - Tests/lint/build: call `hearth_run_and_summarize` instead of running them yourself. Do not re-read raw output after.
-- Commit messages: don't read the diff. Write it to a file (`git diff --cached --output=.hearth-staged.diff`), pass
-  `.hearth-staged.diff` as the only path, then delete it.
+- Commit messages: don't read the diff yourself; call `hearth_delegate(kind=commit_msg, diff_staged=true)`.
 
 Keep for yourself: planning, design decisions, multi-file edits, anything security-sensitive, and the final answer.
 

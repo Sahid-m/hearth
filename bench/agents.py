@@ -156,7 +156,7 @@ class Codex:
                      "-c", "mcp_servers.hearth.args=[]",
                      "-c", f"mcp_servers.hearth.env={{{env}}}",
                      "-c", "mcp_servers.hearth.startup_timeout_sec=30",
-                     "-c", "mcp_servers.hearth.tool_timeout_sec=180"]
+                     "-c", "mcp_servers.hearth.tool_timeout_sec=600"]
             files[str(cwd / "AGENTS.md")] = block()  # how `hearth init codex` delivers the policy
         if model:
             argv += ["--model", model]
@@ -232,6 +232,7 @@ class OpenCode:
             cfg["mcp"] = {"servers": {"hearth": {
                 "type": "local", "command": [hearth_mcp_command()], "environment": hearth_env(self.name, run_tag),
                 "disabled": False, "codemode": False,
+                "timeout": {"startup": 20_000, "catalog": 20_000, "execution": 300_000},
             }}}
             files[str(cwd / "AGENTS.md")] = block()
         else:

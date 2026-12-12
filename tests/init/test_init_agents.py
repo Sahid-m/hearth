@@ -84,6 +84,7 @@ def test_all_install_idempotent_and_uninstall(env):
     assert oc["mcp"]["servers"]["hearth"] == {
         "type": "local", "command": [mcp_command()], "environment": {"HEARTH_CLIENT": "opencode"},
         "disabled": False, "codemode": False,
+        "timeout": {"startup": 20000, "catalog": 20000, "execution": 300000},
     }
 
     agents.run("all", project, uninstall=True, runner=fake)

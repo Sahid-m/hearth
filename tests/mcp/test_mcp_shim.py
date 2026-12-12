@@ -1,8 +1,11 @@
 """Shim tests against a fake Hearth API (httpx.MockTransport). No network, no GPUs."""
 import asyncio
 import json
+import os
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import httpx
 import pytest
@@ -104,7 +107,7 @@ def test_delegate_rejects_paths_outside_root(api, repo):
     with pytest.raises(tools.ToolFailure, match="outside the repo root"):
         run(tools.delegate("read", ["../secret.txt"]))
     with pytest.raises(tools.ToolFailure, match="outside the repo root"):
-        run(tools.delegate("read", [str(repo.parent / "secret.txt")]))
+        run(tools.delegate("read", ["/etc/passwd"]))
     # mixed: good file goes, bad one is reported, secret never sent
     r = run(tools.delegate("read", ["src/b.py", "../secret.txt"]))
     assert "outside the repo root" in " ".join(r.notes)
@@ -117,20 +120,54 @@ def test_symlink_escape_rejected(api, repo):
         run(tools.delegate("read", ["link.txt"]))
 
 
+
+
+def test_delegate_accepts_absolute_system_temp_file(api, repo):
+    tmp = Path(tempfile.gettempdir()) / "hearth-shim-temp-test.diff"
+    tmp.write_text("diff --git a/x b/x\n+hello\n")
+    try:
+        run(tools.delegate("write a commit message", [str(tmp)]))
+    finally:
+        tmp.unlink(missing_ok=True)
+    assert "diff --git a/x b/x" in api.tasks[0]["content"]
+
+
+def test_delegate_diff_staged(api, repo):
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / "new.py").write_text("def new():\n    return 2\n")
+    subprocess.run(["git", "add", "new.py"], cwd=repo, check=True)
+    run(tools.delegate("write a commit message", diff_staged=True))
+    sent = api.tasks[0]
+    assert sent["kind"] == "commit_msg"
+    assert "diff --git a/new.py b/new.py" in sent["content"]
+    with pytest.raises(tools.ToolFailure, match="cannot be combined"):
+        run(tools.delegate("write a commit message", ["src/a.py"], diff_staged=True))
+
+
 def test_delegate_skips_binary(api, repo):
     r = run(tools.delegate("summarize", ["img.png", "src/b.py"]))
     assert "skipped 1 binary file(s): img.png" in " ".join(r.notes)
     assert "PNG" not in api.tasks[0]["content"]
 
 
-def test_delegate_truncates_at_cap(api, repo, monkeypatch):
-    monkeypatch.setattr(files.config, "MAX_DELEGATE_BYTES", 1000)
-    monkeypatch.setattr(tools.config, "MAX_DELEGATE_BYTES", 1000)
+def test_delegate_map_reduces_above_legacy_cap_without_skipping(api, repo, monkeypatch):
+    monkeypatch.setattr(files.config, "MAX_DELEGATE_BYTES", 100)
+    monkeypatch.setattr(files.config, "MAX_DELEGATE_TOTAL_BYTES", 3000)
+    monkeypatch.setattr(tools, "CHUNK_CHARS", 700)
+    (repo / "big.log").write_text("".join(f"line {i:05d}\n" for i in range(200)))  # 2200 bytes
+    r = run(tools.delegate("summarize", ["big.log", "src/b.py"]))
+    assert r.chunks > 1 and not any("total input cap" in n for n in r.notes)
+    mapped = "".join(t["content"] for t in api.tasks[:-1])
+    assert "line 00199" in mapped and "x = 2" in mapped
+
+
+def test_delegate_skips_files_beyond_total_cap(api, repo, monkeypatch):
+    monkeypatch.setattr(files.config, "MAX_DELEGATE_TOTAL_BYTES", 1000)
     (repo / "big.log").write_text("".join(f"line {i:05d}\n" for i in range(500)))  # 5500 bytes
     r = run(tools.delegate("summarize", ["big.log", "src/b.py"]))
     notes = " ".join(r.notes)
-    assert "truncated big.log at line 90 of 500" in notes
-    assert "skipped 1 file(s) over the size cap: src/b.py" in notes
+    assert "skipped 1 file(s) beyond the 1 KB total input cap: big.log" in notes
+    assert "x = 2" in api.tasks[0]["content"] and "line 00000" not in api.tasks[0]["content"]
 
 
 def test_text_only_is_raw(api, repo):
@@ -144,7 +181,7 @@ def test_map_reduce(api, repo, monkeypatch):
     r = run(tools.delegate("find the largest value", ["big.py", "src/a.py"]))
     maps, final = api.tasks[:-1], api.tasks[-1]
     assert len(maps) >= 3 and r.chunks == len(maps)
-    assert all("partial: chunk" in t["instruction"] for t in maps)
+    assert all("Extract information from chunk" in t["instruction"] for t in maps)
     assert all(len(t["content"]) <= 2000 for t in maps)
     assert "=== big.py (lines 1-" in maps[0]["content"]
     assert "=== partial answer 1/" in final["content"]
@@ -202,6 +239,34 @@ def test_allowlist_env_override(monkeypatch):
     assert commands.check("pytest")[0] is None
 
 
+
+
+def test_command_env_prepends_repo_venvs(repo):
+    (repo / ".venv" / "bin").mkdir(parents=True)
+    env = commands.command_env(repo)
+    assert env["PATH"].split(os.pathsep)[0] == str(repo / ".venv" / "bin")
+
+
+def test_resolve_python_falls_back_to_python3(repo, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name, path=None: "/usr/bin/python3" if name == "python3" else None)
+    argv, err = commands.resolve(["python", "--version"], repo, {})
+    assert err is None and argv == ["/usr/bin/python3", "--version"]
+
+
+def test_resolve_pytest_falls_back_to_python_module(repo, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name, path=None: "/usr/bin/python3" if name == "python3" else None)
+    monkeypatch.setattr(commands, "_has_pytest", lambda python, env: python == "/usr/bin/python3")
+    argv, err = commands.resolve(["pytest", "-q"], repo, {})
+    assert err is None and argv == ["/usr/bin/python3", "-m", "pytest", "-q"]
+
+
+def test_resolve_pytest_clear_error(repo, monkeypatch):
+    monkeypatch.setattr(commands.shutil, "which", lambda name, path=None: None)
+    monkeypatch.setattr(commands, "_has_pytest", lambda python, env: False)
+    argv, err = commands.resolve(["pytest", "-q"], repo, {})
+    assert argv is None and "pytest is not installed" in err
+
+
 def test_run_and_summarize(api, repo, monkeypatch):
     (repo / "test_x.py").write_text("def test_ok():\n    assert 1\n\ndef test_bad():\n    assert 1 == 2\n")
     monkeypatch.setenv("HEARTH_CMD_ALLOWLIST", f"^{sys.executable} -m pytest\\b")
@@ -246,5 +311,8 @@ def test_repo_root_uses_git(tmp_path, monkeypatch):
 def test_server_lists_tools():
     from hearth.mcp.server import build_server
 
-    names = {t.name for t in run(build_server().list_tools())}
-    assert names == {"hearth_delegate", "hearth_run_and_summarize", "hearth_feedback"}
+    server_tools = run(build_server().list_tools())
+    by_name = {t.name: t for t in server_tools}
+    assert set(by_name) == {"hearth_delegate", "hearth_run_and_summarize", "hearth_feedback"}
+    assert "2 MB" in by_name["hearth_delegate"].description
+    assert "only when the answer was wrong" in by_name["hearth_feedback"].description

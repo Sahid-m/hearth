@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import subprocess
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -17,7 +18,7 @@ from . import client, commands, files
 # Helper input budget is ~28k tokens. Line-numbered code tokenizes at ~3-3.5 chars/token, not 4, so take 70% of
 # the 4 chars/token figure (~78k chars) to leave room for the system prompt, instruction and line-number overhead.
 CHUNK_CHARS = int(os.environ.get("HEARTH_CHUNK_CHARS", str(int(config.HELPER_MAX_INPUT_TOKENS * 4 * 0.7))))
-MAP_CONCURRENCY = 4
+MAP_CONCURRENCY = 8
 DEFAULT_RUN_INSTRUCTION = (
     "Summarize this command output: did it pass? list each failure/error with file:line and the root-cause message."
 )
@@ -116,9 +117,13 @@ async def _run_content(
     sem = asyncio.Semaphore(MAP_CONCURRENCY)
 
     async def mapper(i: int, body: str) -> TaskResponse | Exception:
+        locate_note = " Prefer definitions in source files over usages, tests or documentation; list every candidate implementation, not just the first." if kind == Kind.locate else ""
         part = (
-            f"{instruction}\n\n(partial: chunk {i}/{n}. You only see part of the content. Answer from this part "
-            "alone, cite paths and line numbers, and say 'nothing relevant in this chunk' if so.)"
+            f"Extract information from chunk {i}/{n} that is relevant to the instruction below. You only see part "
+            "of the content; do not try to answer the whole instruction, and do not invent missing facts. If this "
+            "chunk is part of a file or directory named in the instruction, its contents are relevant. Report only "
+            "what this chunk shows, citing file paths and line numbers exactly as shown. Say 'nothing relevant "
+            f"in this chunk' if none.{locate_note}\n\nInstruction:\n{instruction}"
         )
         async with sem:
             try:
@@ -135,10 +140,12 @@ async def _run_content(
         notes.append(f"chunk(s) {', '.join(map(str, failed))} of {n} failed; their content was not covered")
     saved = sum(r.est_frontier_tokens_saved for _, r in ok)
     partials = "\n".join(f"=== partial answer {i}/{n} ===\n{r.answer.strip()}\n" for i, r in ok)
+    locate_note = " Prefer definitions in source files over usages, tests or documentation." if kind == Kind.locate else ""
     combine = (
-        f"{instruction}\n\n(The content was too large and was split into {n} chunks. Below are the partial answers, "
-        "one per chunk. Combine them into one final answer to the instruction: merge duplicates, drop "
-        "'nothing relevant' parts, keep file paths and line numbers.)"
+        f"{instruction}\n\n(The content was too large and was split into {n} chunks. Below are extraction notes, "
+        "one per chunk. Combine them into one final answer to the instruction: use only facts present in the notes, "
+        "merge duplicates, drop 'nothing relevant' parts, keep file paths and line numbers, and say if something "
+        f"important is missing or contradictory.{locate_note})"
     )
     try:
         final = await _one(combine, partials[: limit], kind, repo_hash)
@@ -152,19 +159,35 @@ async def _run_content(
 
 async def delegate(
     instruction: str, paths: list[str] | str | None = None, text: str | None = None,
-    kind: Kind | str | None = None, cwd: str | None = None,
+    kind: Kind | str | None = None, cwd: str | None = None, diff_staged: bool = False,
 ) -> DelegateResult:
     if not instruction or not instruction.strip():
         raise ToolFailure("instruction is required: say exactly what the helper should produce.")
     root = files.repo_root(cwd)
     path_list = _normalize_paths(paths)
     notes: list[str] = []
-    max_bytes = config.MAX_DELEGATE_BYTES
+    max_bytes = config.MAX_DELEGATE_TOTAL_BYTES
+    if diff_staged:
+        if path_list or text:
+            raise ToolFailure("diff_staged=true cannot be combined with paths or text.")
+        try:
+            proc = subprocess.run(
+                ["git", "diff", "--cached"], cwd=root, stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15,
+            )
+        except (OSError, subprocess.SubprocessError) as e:
+            raise ToolFailure(f"could not read the staged git diff: {e}") from e
+        if proc.returncode != 0:
+            raise ToolFailure(f"could not read the staged git diff: {proc.stderr.decode('utf-8', 'replace').strip()}")
+        text = proc.stdout.decode("utf-8", "replace")
+        if not text.strip():
+            raise ToolFailure("there are no staged changes to summarize.")
+        kind = kind or Kind.commit_msg
     if text:
         tb = text.encode("utf-8", "replace")
         if len(tb) > max_bytes:
             text = tb[:max_bytes].decode("utf-8", "ignore")
-            notes.append(f"text truncated to {max_bytes // 1000} KB")
+            notes.append(f"text truncated to the {max_bytes // 1000} KB total input cap")
     used = len(text.encode("utf-8", "replace")) if text else 0
     g = files.gather(path_list, root, max_bytes=max_bytes, used_bytes=used)
     notes.extend(g.notes)

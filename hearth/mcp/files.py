@@ -8,6 +8,7 @@ import glob as _glob
 import hashlib
 import os
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -67,6 +68,34 @@ def _inside(path: Path, root: Path) -> bool:
         return False
 
 
+def _temp_roots() -> list[Path]:
+    roots = []
+    for item in (tempfile.gettempdir(), "/tmp", "/private/tmp"):
+        try:
+            roots.append(Path(item).resolve())
+        except OSError:
+            pass
+    return list(dict.fromkeys(roots))
+
+
+def _inside_any(path: Path, roots: list[Path]) -> bool:
+    return any(_inside(path, root) for root in roots)
+
+
+def _display_path(path: Path, root: Path) -> str:
+    try:
+        return str(path.relative_to(root))
+    except ValueError:
+        return str(path)
+
+
+def _rel_parts(path: Path, root: Path) -> Path:
+    try:
+        return path.relative_to(root)
+    except ValueError:
+        return path
+
+
 def _skipped_dir(rel: Path) -> bool:
     return any(part in SKIP_DIRS for part in rel.parts[:-1])
 
@@ -96,6 +125,12 @@ def _walk(directory: Path) -> list[Path]:
 def _expand(entry: str, root: Path, rejected: list[str]) -> list[Path]:
     raw = Path(entry).expanduser()
     base = raw if raw.is_absolute() else root / raw
+    temp_roots = _temp_roots()
+    temp_input = raw.is_absolute() and not (GLOB_CHARS & set(entry)) and _inside_any(raw.resolve(), temp_roots)
+
+    def allowed(path: Path) -> bool:
+        return _inside(path, root) or (temp_input and _inside_any(path, temp_roots))
+
     if GLOB_CHARS & set(entry):
         matches = sorted(Path(p) for p in _glob.glob(str(base), recursive=True))
         out = []
@@ -103,21 +138,21 @@ def _expand(entry: str, root: Path, rejected: list[str]) -> list[Path]:
             r = m.resolve()
             if not _inside(r, root):
                 continue
-            if r.is_file() and not _skipped_dir(r.relative_to(root)):
+            if r.is_file() and not _skipped_dir(_rel_parts(r, root)):
                 out.append(r)
         if not out:
             rejected.append(f"{entry} (glob matched no files)")
         return out
     resolved = base.resolve()
-    if not _inside(resolved, root):
+    if not allowed(resolved):
         rejected.append(f"{entry} (outside the repo root {root})")
         return []
     if resolved.is_dir():
-        files = _git_files(resolved, root)
-        if not files:  # not a git repo, or the directory is entirely gitignored (e.g. logs/)
+        files = _git_files(resolved, root) if _inside(resolved, root) else None
+        if not files:  # not a git repo, outside the repo, or the directory is entirely gitignored (e.g. logs/)
             files = _walk(resolved)
         files = [f.resolve() for f in files]
-        return [f for f in files if f.is_file() and _inside(f, root) and not _skipped_dir(f.relative_to(root))]
+        return [f for f in files if f.is_file() and allowed(f) and not _skipped_dir(_rel_parts(f, root))]
     if resolved.is_file():
         return [resolved]
     rejected.append(f"{entry} (not found)")
@@ -136,8 +171,9 @@ def read_text(path: Path) -> str | None:
 
 
 def gather(paths: list[str], root: Path, max_bytes: int | None = None, used_bytes: int = 0) -> Gathered:
-    """Read paths (files, directories, globs) under root, honouring the byte cap."""
-    budget = (config.MAX_DELEGATE_BYTES if max_bytes is None else max_bytes) - used_bytes
+    """Read paths (files, directories, globs) under root, honouring the total byte ceiling."""
+    cap = config.MAX_DELEGATE_TOTAL_BYTES if max_bytes is None else max_bytes
+    budget = cap - used_bytes
     g = Gathered()
     seen: set[Path] = set()
     ordered: list[Path] = []
@@ -149,37 +185,21 @@ def gather(paths: list[str], root: Path, max_bytes: int | None = None, used_byte
     binaries: list[str] = []
     over_cap: list[str] = []
     for p in ordered:
-        rel = str(p.relative_to(root))
+        rel = _display_path(p, root)
         text = read_text(p)
         if text is None:
             binaries.append(rel)
             continue
         size = len(text.encode("utf-8", "replace"))
-        if budget <= 0:
-            over_cap.append(rel)
-            continue
         if size > budget:
-            lines = text.splitlines(keepends=True)
-            kept, acc = [], 0
-            for line in lines:
-                n = len(line.encode("utf-8", "replace"))
-                if acc + n > budget:
-                    break
-                kept.append(line)
-                acc += n
-            if kept:
-                g.files.append((rel, "".join(kept)))
-                g.notes.append(f"truncated {rel} at line {len(kept)} of {len(lines)} (size cap {_kb(config.MAX_DELEGATE_BYTES if max_bytes is None else max_bytes)})")
-            else:
-                over_cap.append(rel)
-            budget = 0
+            over_cap.append(rel)
             continue
         g.files.append((rel, text))
         budget -= size
     if binaries:
         g.notes.append(f"skipped {len(binaries)} binary file(s): {_short_list(binaries)}")
     if over_cap:
-        g.notes.append(f"skipped {len(over_cap)} file(s) over the size cap: {_short_list(over_cap)}")
+        g.notes.append(f"skipped {len(over_cap)} file(s) beyond the {_kb(cap)} total input cap: {_short_list(over_cap)}")
     if g.rejected:
         g.notes.append(f"rejected: {'; '.join(g.rejected)}")
     return g

@@ -28,11 +28,11 @@ INSTRUCTIONS = (
     "Use them for bounded file, log and test grunt work as directed by the project's delegation policy."
 )
 
-DELEGATE_DESC = """Delegate a bounded coding task to a free, private Hearth helper on our GPUs. Pass file paths rather than contents whenever possible, with a precise instruction for exactly what to return."""
+DELEGATE_DESC = """Delegate a bounded coding task to a free, private Hearth helper on our GPUs. Pass file paths rather than contents whenever possible, with a precise instruction for exactly what to return. Inputs up to 2 MB are split across helper chunks automatically; beyond that, omitted files are listed in the notes."""
 
 RUN_DESC = """Run an allowlisted test, lint, type-check or build command locally and return a short pass/fail summary with root causes. Use this instead of reading raw command output yourself."""
 
-FEEDBACK_DESC = """Record whether a Hearth helper answer was useful. Use ok=false with a short note when it was wrong or unhelpful."""
+FEEDBACK_DESC = """Report a wrong or unhelpful Hearth helper answer. Call this only when the answer was wrong, always with ok=false and a short note."""
 
 
 def _annotations(read_only: bool, title: str):
@@ -59,9 +59,13 @@ def build_server() -> _Server:
             Kind | None,
             Field(description="Task type; omit to auto-detect."),
         ] = None,
+        diff_staged: Annotated[
+            bool,
+            Field(description="Read the repository's staged git diff locally and use it as the content. Use for commit messages."),
+        ] = False,
     ) -> str:
         try:
-            return (await tools.delegate(instruction, paths, text, kind)).render()
+            return (await tools.delegate(instruction, paths, text, kind, diff_staged=diff_staged)).render()
         except tools.ToolFailure as e:
             raise ToolError(str(e)) from e
 

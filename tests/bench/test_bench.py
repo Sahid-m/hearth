@@ -119,6 +119,7 @@ def test_opencode_invocation_modes(tmp_path):
     cfg = json.loads(h.files[str(tmp_path / "opencode.json")])
     srv = cfg["mcp"]["servers"]["hearth"]
     assert srv["disabled"] is False and srv["codemode"] is False and "enabled" not in srv
+    assert srv["timeout"]["execution"] == 300000
     assert srv["environment"]["HEARTH_RUN_TAG"] == "th" and srv["environment"]["HEARTH_CLIENT"] == "opencode"
     assert srv["command"][0].endswith("hearth-mcp")
     assert "<!-- hearth:begin -->" in h.files[str(tmp_path / "AGENTS.md")]

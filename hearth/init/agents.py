@@ -125,6 +125,7 @@ def _opencode_entry() -> dict:
         "environment": {"HEARTH_CLIENT": "opencode"},
         "disabled": False,
         "codemode": False,
+        "timeout": {"startup": 20_000, "catalog": 20_000, "execution": 300_000},
     }
 
 

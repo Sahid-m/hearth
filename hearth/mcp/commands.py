@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -89,8 +90,83 @@ def _tail(text: str, max_bytes: int) -> tuple[str, bool]:
     return (cut[nl + 1:] if 0 <= nl < 2000 else cut), True
 
 
-def run(argv: list[str], cwd: Path, timeout: int = TIMEOUT_S, max_bytes: int = MAX_OUTPUT_BYTES) -> RunResult:
+def command_env(cwd: Path) -> dict[str, str]:
     env = dict(os.environ, CI="1", NO_COLOR="1", FORCE_COLOR="0", TERM="dumb", PY_COLORS="0")
+    venv_bins = [str(cwd / ".venv" / "bin"), str(cwd / "venv" / "bin")]
+    existing = [p for p in venv_bins if Path(p).is_dir()]
+    env["PATH"] = os.pathsep.join(existing + [env.get("PATH", "")])
+    return env
+
+
+def _python_candidates(cwd: Path, path: str) -> list[str]:
+    candidates: list[str] = []
+    for venv in (cwd / ".venv" / "bin", cwd / "venv" / "bin"):
+        for name in ("python", "python3"):
+            p = venv / name
+            if os.access(p, os.X_OK):
+                candidates.append(str(p))
+    for name in ("python3", "python"):
+        found = shutil.which(name, path=path)
+        if found:
+            candidates.append(found)
+    return list(dict.fromkeys(candidates))
+
+
+def _has_pytest(python: str, env: dict[str, str]) -> bool:
+    try:
+        return subprocess.run(
+            [python, "-c", "import pytest"], stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, env=env,
+        ).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _pytest_missing_error(cwd: Path) -> str:
+    return (
+        "pytest is not installed for any available Python interpreter "
+        f"(looked in {cwd}/.venv, {cwd}/venv and PATH)"
+    )
+
+
+def resolve(argv: list[str], cwd: Path, env: dict[str, str]) -> tuple[list[str] | None, str | None]:
+    """Resolve python/pytest against repo venvs first and degrade to a clear error."""
+    if not argv:
+        return None, "empty command"
+    exe = argv[0]
+    if os.path.basename(exe) != exe:
+        return argv, None
+    path = env.get("PATH", "")
+    if exe in ("python", "python3"):
+        found = shutil.which(exe, path=path)
+        if not found and exe == "python":
+            found = shutil.which("python3", path=path)
+        if not found:
+            return None, f"{exe} not found (looked in repo .venv/venv and PATH)"
+        out = [found, *argv[1:]]
+        if len(argv) >= 3 and argv[1] == "-m" and argv[2] == "pytest" and not _has_pytest(found, env):
+            for python in _python_candidates(cwd, path):
+                if _has_pytest(python, env):
+                    return [python, "-m", "pytest", *argv[3:]], None
+            return None, _pytest_missing_error(cwd)
+        return out, None
+    if exe == "pytest":
+        found = shutil.which("pytest", path=path)
+        if found:
+            return [found, *argv[1:]], None
+        for python in _python_candidates(cwd, path):
+            if _has_pytest(python, env):
+                return [python, "-m", "pytest", *argv[1:]], None
+        return None, _pytest_missing_error(cwd)
+    return argv, None
+
+
+def run(argv: list[str], cwd: Path, timeout: int = TIMEOUT_S, max_bytes: int = MAX_OUTPUT_BYTES) -> RunResult:
+    env = command_env(cwd)
+    argv, resolve_error = resolve(argv, cwd, env)
+    if resolve_error:
+        return RunResult(None, "", error=resolve_error)
+    assert argv is not None
     try:
         proc = subprocess.run(
             argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
