@@ -1,0 +1,10 @@
+{
+  "status": "pending",
+  "measured_at": null,
+  "suite": "Each agent runs the same six tasks on a pinned open-source repo, once alone and once with Hearth.",
+  "agents": [
+    { "name": "Claude Code", "tasks": 6, "before": { "frontier_tokens": null, "usd": null, "passed": null }, "after": { "frontier_tokens": null, "usd": null, "passed": null, "delegations": null } },
+    { "name": "Codex", "tasks": 6, "before": { "frontier_tokens": null, "usd": null, "passed": null }, "after": { "frontier_tokens": null, "usd": null, "passed": null, "delegations": null } },
+    { "name": "OpenCode", "tasks": 6, "before": { "frontier_tokens": null, "usd": null, "passed": null }, "after": { "frontier_tokens": null, "usd": null, "passed": null, "delegations": null } }
+  ]
+}

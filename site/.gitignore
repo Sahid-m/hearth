@@ -1,0 +1,4 @@
+.data/
+.vercel/
+# the repo root ignores data/; the results file must ship
+!data/

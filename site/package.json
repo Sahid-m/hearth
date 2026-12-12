@@ -1,0 +1,10 @@
+{
+  "name": "hearth-site",
+  "private": true,
+  "type": "module",
+  "description": "Hearth landing page: static files + one Vercel function. No dependencies.",
+  "scripts": {
+    "dev": "node dev-server.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
