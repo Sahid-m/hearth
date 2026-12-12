@@ -39,9 +39,10 @@ def fake_lora_ok(kind, data, run_dir, extra):
 
 
 def fake_exam(passed):
-    def run(kind, final, n, threshold, data_dir):
+    def run(kind, final, n, threshold, data_dir, rel_threshold=0.9):
         r = {"passed": passed, "reason": "x", "n": 120, "pass_rate": 0.9 if passed else 0.5, "base_pass_rate": 0.4,
-             "teacher_pass_rate": 0.95, "threshold": threshold, "latency_p50_ms": {"candidate": 300, "base": 320}}
+             "teacher_pass_rate": 0.95, "threshold_abs": 0.855, "ratio_to_teacher": 0.947 if passed else 0.526,
+             "gate_mode": "relative", "latency_p50_ms": {"candidate": 300, "base": 320}}
         (final.parent / "exam.json").write_text(json.dumps(r))
         return r
     return run
@@ -54,6 +55,7 @@ def test_pipeline_happy_path_promotes_via_db_fallback(env, monkeypatch):
     assert P.main(["--kind", "commit_msg", "--skip-data", "--promote"]) == 0
     row = db.connect(dbp).execute("SELECT * FROM adapters").fetchone()
     assert row["status"] == "live" and row["n_train"] == 470 and row["exam_pass_rate"] == 0.9
+    assert row["threshold"] == 0.855
     assert row["path"].endswith("/final") and row["id"].startswith("ad_")
 
     # rerun: every stage is skipped (no training, no exam) and the row is upserted
@@ -66,8 +68,40 @@ def test_pipeline_failed_exam_registers_failed_not_promoted(env, monkeypatch):
     tmp, dbp = env
     monkeypatch.setattr(P, "run_lora", fake_lora_ok)
     monkeypatch.setattr(exam_mod, "run_exam", fake_exam(False))
-    assert P.main(["--kind", "commit_msg", "--skip-data", "--promote"]) == 1
+    # a failed exam is a completed job: exit 0 so the engine doesn't mark it as crashed
+    assert P.main(["--kind", "commit_msg", "--skip-data", "--promote"]) == 0
     assert db.connect(dbp).execute("SELECT status FROM adapters").fetchone()[0] == "failed"
+
+
+def test_pipeline_exam_infra_error_is_nonzero_and_not_registered(env, monkeypatch):
+    tmp, dbp = env
+    monkeypatch.setattr(P, "run_lora", fake_lora_ok)
+
+    def broken(kind, final, n, threshold, data_dir, rel_threshold):
+        r = {"passed": False, "error": "candidate generation failed: vllm down", "reason": "x", "n": 120}
+        (final.parent / "exam.json").write_text(json.dumps(r))
+        return r
+
+    monkeypatch.setattr(exam_mod, "run_exam", broken)
+    assert P.main(["--kind", "commit_msg", "--skip-data"]) == 1
+    assert db.connect(dbp).execute("SELECT count(*) FROM adapters").fetchone()[0] == 0
+    run = next((tmp / "adapters").glob("ad_*"))
+    assert not (run / "exam.json").exists() and (run / "exam.error.json").exists()  # rerun retries the exam
+
+
+def test_pipeline_passes_threshold_flags(env, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(P, "run_lora", fake_lora_ok)
+
+    def spy(kind, final, n, threshold, data_dir, rel_threshold):
+        seen.update(threshold=threshold, rel=rel_threshold)
+        return fake_exam(True)(kind, final, n, threshold, data_dir, rel_threshold)
+
+    monkeypatch.setattr(exam_mod, "run_exam", spy)
+    assert P.main(["--kind", "commit_msg", "--skip-data", "--new"]) == 0
+    assert seen == {"threshold": None, "rel": exam_mod.REL_THRESHOLD}
+    assert P.main(["--kind", "commit_msg", "--skip-data", "--new", "--threshold", "0.8", "--rel-threshold", "0.95"]) == 0
+    assert seen == {"threshold": 0.8, "rel": 0.95}
 
 
 def test_pipeline_yield_exits_75_and_resumes_same_adapter(env, monkeypatch):

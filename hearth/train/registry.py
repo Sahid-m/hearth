@@ -33,7 +33,10 @@ class Registry:
         body = info.model_dump(mode="json") | {"exam_json": exam}
         try:
             r = self.http.post(f"{self.api_url}/v1/adapters", json=body)
-            if r.status_code == 409:  # already registered (rerun): just sync its status
+            if r.status_code == 409:
+                # Already registered (re-exam): the API has no update endpoint, so refresh the exam numbers in the
+                # shared DB, then move the status through the API (so live/demote side effects still run there).
+                self._db_update_metrics(info, exam)
                 self._api_status(info.id, info.status.value)
                 self.via = "api"
                 return "api"
@@ -59,6 +62,17 @@ class Registry:
             conn.execute(f"INSERT OR REPLACE INTO adapters ({cols}) VALUES ({','.join('?' for _ in row)})",
                          list(row.values()))
             conn.commit()
+        finally:
+            conn.close()
+
+    def _db_update_metrics(self, info: AdapterInfo, exam: dict | None) -> None:
+        fields = {k: getattr(info, k) for k in ("n_train", "n_test", "exam_pass_rate", "teacher_pass_rate",
+                                                "base_pass_rate", "threshold", "path", "base")}
+        if exam is not None:
+            fields["exam_json"] = json.dumps(exam)
+        conn = db.connect(self.db_path)
+        try:
+            db.update(conn, "adapters", "id", info.id, fields)
         finally:
             conn.close()
 

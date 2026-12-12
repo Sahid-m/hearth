@@ -21,6 +21,7 @@ class Kind(StrEnum):
     boilerplate = "boilerplate"
     review = "review"
     convert = "convert"
+    component = "component"
     other = "other"
 
 

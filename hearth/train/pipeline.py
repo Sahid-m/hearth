@@ -100,7 +100,10 @@ def main(argv=None) -> int:
     ap.add_argument("--adapter-id", default=None)
     ap.add_argument("--new", action="store_true", help="start a fresh adapter run instead of resuming")
     ap.add_argument("--exam-n", type=int, default=120)
-    ap.add_argument("--threshold", type=float, default=None)
+    ap.add_argument("--threshold", type=float, default=None,
+                    help="absolute exam bar; default gates at --rel-threshold x teacher pass rate")
+    ap.add_argument("--rel-threshold", type=float, default=None,
+                    help="candidate must reach this fraction of the teacher pass rate (default 0.90)")
     ap.add_argument("--promote", action="store_true", help="make the adapter live if it passes the exam")
     ap.add_argument("--reexam", action="store_true", help="rerun the exam even if exam.json exists")
     ap.add_argument("--lora-args", default="", help="extra args for hearth.train.lora, e.g. '--batch 4'")
@@ -149,14 +152,20 @@ def main(argv=None) -> int:
     # 3. exam
     from hearth.train import exam as exam_mod
 
-    threshold = a.threshold if a.threshold is not None else exam_mod.DEFAULT_THRESHOLD
     exam_path = run_dir / "exam.json"
     if exam_path.exists() and not a.reexam:
         result = json.loads(exam_path.read_text())
         log("exam: exists, reusing exam.json")
     else:
-        result = exam_mod.run_exam(kind, final, n=a.exam_n, threshold=threshold, data_dir=data)
+        result = exam_mod.run_exam(kind, final, n=a.exam_n, threshold=a.threshold, data_dir=data,
+                                   rel_threshold=a.rel_threshold if a.rel_threshold is not None
+                                   else exam_mod.REL_THRESHOLD)
         state.mark("exam", passed=result["passed"])
+    if result.get("error"):
+        # Infrastructure failure (e.g. vLLM refused the adapter): not a verdict. Don't register; let a rerun retry.
+        exam_path.replace(run_dir / "exam.error.json")
+        log(f"exam: could not run: {result['error']}")
+        return 1
 
     # 4. register
     from hearth.train.registry import Registry
@@ -168,7 +177,7 @@ def main(argv=None) -> int:
         id=adapter_id, kind=kind, base=meta.get("base", config.BASE_MODEL), path=str(final),
         n_train=meta.get("n_train", stats.get("n_train", 0)), n_test=result.get("n", 0),
         exam_pass_rate=result.get("pass_rate"), teacher_pass_rate=result.get("teacher_pass_rate"),
-        base_pass_rate=result.get("base_pass_rate"), threshold=result.get("threshold", threshold),
+        base_pass_rate=result.get("base_pass_rate"), threshold=result.get("threshold_abs", result.get("threshold")),
         status=AdapterStatus.passed if result.get("passed") else AdapterStatus.failed,
     )
     reg = Registry()
@@ -196,15 +205,20 @@ def main(argv=None) -> int:
     print("=" * 64)
     print(f" data      {stats.get('n_train', '?')} train / {stats.get('n_test', '?')} test   ({data})")
     print(f" adapter   {final}")
-    print(f" exam      n={result.get('n')}  candidate {pct(result.get('pass_rate'))}  "
-          f"base {pct(result.get('base_pass_rate'))}  teacher {pct(result.get('teacher_pass_rate'))}")
+    print(f" exam      n={result.get('n')}  candidate {pct(result.get('pass_rate'))} = "
+          f"{pct(result.get('ratio_to_teacher'))} of teacher {pct(result.get('teacher_pass_rate'))}   "
+          f"base {pct(result.get('base_pass_rate'))}")
+    print(f" gate      bar {pct(result.get('threshold_abs', result.get('threshold')))} "
+          f"({result.get('gate_mode', 'absolute')}) and > base")
     print(f" latency   p50 candidate {lat.get('candidate')} ms   base {lat.get('base')} ms")
     print(f" verdict   {'PASSED' if result.get('passed') else 'FAILED'}  ({result.get('reason')})")
     print(f" registry  status={info.status.value} via {via}"
           + (f"   promoted={promoted}" if a.promote else "   (not promoted; pass --promote)"))
     print(f" elapsed   {time.time() - t0:.0f}s")
     print("=" * 64)
-    return 0 if result.get("passed") else 1
+    # Completed = 0 whatever the verdict: a failed exam is a result, not a crashed job (the engine marks non-zero as
+    # failed). Real errors (incl. a failed --promote) are non-zero; 75 = yielded.
+    return 1 if isinstance(promoted, str) and promoted.startswith("FAILED") else 0
 
 
 if __name__ == "__main__":

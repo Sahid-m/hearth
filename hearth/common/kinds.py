@@ -4,6 +4,7 @@ import re
 from .schema import Kind
 
 _RULES: list[tuple[Kind, str]] = [
+    (Kind.component, r"shadcn|react component|next\.js component|\bcomponent\b.*\b(ui|page|card|form|table|modal|dialog)\b|build (a|an|the) .*(card|form|table|page|modal|dialog|navbar|sidebar)"),
     (Kind.commit_msg, r"commit message|commit msg|conventional commit"),
     (Kind.test_stub, r"\btest(s)? stub|write (unit )?tests|test cases? for|pytest|jest"),
     (Kind.docstring, r"docstring|jsdoc|document (this|the) (function|class)"),

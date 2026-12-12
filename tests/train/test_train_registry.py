@@ -34,15 +34,26 @@ def test_register_via_api(tmp_path):
     assert seen[-1][1] == "/v1/adapters/ad_abc/status" and seen[-1][2] == {"status": "live"}
 
 
-def test_register_409_syncs_status():
+def test_register_409_refreshes_metrics_in_db_and_syncs_status(tmp_path):
     calls = []
 
     def handler(req):
-        calls.append(req.url.path)
+        calls.append((req.url.path, json.loads(req.content or b"{}")))
         return httpx.Response(409 if req.url.path == "/v1/adapters" else 200, json={})
 
-    assert Registry(api_url="http://api", http=client(handler)).register(info(), {}) == "api"
-    assert calls == ["/v1/adapters", "/v1/adapters/ad_abc/status"]
+    dbp = tmp_path / "h.db"
+    conn = db.connect(dbp)
+    old = info(status=AdapterStatus.failed).model_dump(mode="json") | {"ts": 1.0, "exam_json": "{}",
+                                                                       "exam_pass_rate": 0.69}
+    db.insert(conn, "adapters", old)
+    new = info(status=AdapterStatus.passed)
+    assert Registry(api_url="http://api", db_path=dbp, http=client(handler)).register(new, {"ratio": 0.93}) == "api"
+    assert [c[0] for c in calls] == ["/v1/adapters", "/v1/adapters/ad_abc/status"]
+    assert calls[1][1] == {"status": "passed"}  # status moves through the API (live/demote logic lives there)
+    row = conn.execute("SELECT * FROM adapters WHERE id='ad_abc'").fetchone()
+    assert row["exam_pass_rate"] == 0.9 and row["teacher_pass_rate"] == 0.95 and row["threshold"] == 0.85
+    assert json.loads(row["exam_json"]) == {"ratio": 0.93}
+    assert row["status"] == "failed"  # untouched by the registry; the (mock) API owns the status change
 
 
 def test_api_down_falls_back_to_db(tmp_path):
