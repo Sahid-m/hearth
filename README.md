@@ -2,20 +2,53 @@
 
 **Helper agents on your own GPUs for Claude Code, Codex and OpenCode. Delegate today, replace tomorrow.**
 
-ComputeWorks hackathon · Track 1: Stop Wasting Compute.
+ComputeWorks hackathon · Track 1: Stop Wasting Compute · [Launch video](media/hearth-launch.mp4)
 
-Launch video: [`media/hearth-launch.mp4`](media/hearth-launch.mp4) · Dashboard screenshots: [`docs/screens/`](docs/screens/)
+![Hearth landing page](site/screens/hero/final-1440.png)
 
 Coding agents spend frontier tokens on grunt work: reading big files, logs and test output, writing commit
-messages. Meanwhile the GPUs a company already owns sit idle (our demo box: 8× RTX A6000, all at 0% when we
-measured). Hearth puts those GPUs to work for the agent.
+messages. Meanwhile the GPUs a company already owns sit idle (our demo box: 8× RTX A6000, 384 GB of VRAM, all at 0%
+when we measured). Hearth puts those GPUs to work for the agent.
+
+## Headline numbers (all measured today on our own box)
+
+| | |
+|---|---|
+| **−88% tokens, −84% cost** | CI log triage with OpenCode, answers still correct |
+| **−36% tokens, −26% cost** | 8 real coding tasks × 2 runs (OpenCode, gpt-5.4-mini), **16/16 still correct** |
+| **−65% / −41% / −39% cost** | summarise a module / commit messages / whole-package overview (bench r3, every run correct) |
+| **5.4M+ tokens** | kept out of the frontier context in one day of delegations (283 tasks) |
+| **89% vs 59%** | commit-message specialist vs its base model on 120 held-out commits: **passed the exam, live** (95% of the teacher) |
+| **4×** | Next.js + shadcn component specialist vs its base model on 60 held-out components (compiles · renders · a11y · judged) |
+| **$0 per call** | gateway calls of a passed job kind are answered on your GPU (`route: local`) |
+
+## How it works
 
 | Path | What happens | When it saves |
 |---|---|---|
 | **Delegate** | The agent calls Hearth MCP tools with file **paths**. The shim reads the files locally, a helper model on your GPU reads them and returns a short answer. The content never enters the frontier context. | From day one |
-| **Learn** | Every delegated job and every metered call is logged. On idle GPU time Hearth trains a LoRA specialist per job kind, and steps aside the moment someone else's job lands on that GPU. | Overnight / idle time |
-| **Exam** | A specialist goes live only if it passes a held-out exam (OpenAI judge vs teacher reference), scores ≥ 85% and beats the base model. Fail-closed. | Safety gate |
-| **Replace** | The gateway answers calls of a passed job kind entirely on your GPU, in the provider's own wire format. Anything else, or any local failure, falls back to the frontier. | Grows over time |
+| **Learn** | Every delegated job and every metered call is logged. On idle GPU time Hearth trains a LoRA specialist per job kind, and steps aside the moment someone else's job lands on that GPU. | Idle time |
+| **Exam** | A specialist goes live only if it scores ≥ 90% of the teacher on the same held-out rows and beats the base model. Fail-closed. Components are checked by `tsc`, Playwright, axe and a blind vision judge. | Safety gate |
+| **Replace** | The gateway answers calls of a passed job kind entirely on your GPU, in the provider's own wire format (Anthropic or OpenAI). Anything else, or any local failure, falls back to the frontier. | Grows over time |
+
+## Dashboard
+
+![Overview](docs/screens/dashboard-cobalt-overview.png)
+
+| Specialists | Bench |
+|---|---|
+| ![Specialists](docs/screens/dashboard-cobalt-specialists.png) | ![Bench](docs/screens/dashboard-cobalt-bench.png) |
+
+Every frontier call is metered too:
+
+![Metering](docs/screens/dashboard-cobalt-metering.png)
+
+## The component exam (verifiable, not vibes)
+
+Side-by-side report for the shadcn component specialist: spec, base, specialist and teacher renders, each with
+compile / render / accessibility / judge results. Open `evals/results/ad_4dc8f0dcd5d2/report.html`.
+
+![Component exam report](evals/results/ad_4dc8f0dcd5d2/report-screenshot.png)
 
 ## Architecture
 
@@ -86,8 +119,8 @@ verify (fixed in the policy since).
 
 | Specialist | Exam | Base 4B | Specialist | Teacher | Verdict |
 |---|---|---|---|---|---|
-| Commit messages (1,280 train, LoRA r=32) | 120 held-out real commits, blind judge | 23% | 68% | 80% | Failed: 85% of teacher, bar is 90%. Never served. |
-| Next.js + shadcn components | 60 held-out specs: compiles (tsc) · renders (Playwright) · a11y (axe) · vision judge | 3% | pending | 50% | pending |
+| Commit subject lines v3 (1,248 train, LoRA r=16, 11 min) | 120 held-out real commits, blind judge | 59% | **89%** | 94% | **Passed (95% of teacher). Live: gateway + delegate answer on GPU0.** |\n| Commit messages v2 (multi-line) | same | 23% | 68% | 80% | Gated at 85% of teacher |
+| Next.js + shadcn components (640 train, 28 min) | 60 held-out specs: compiles (tsc) · renders (Playwright) · a11y (axe) · vision judge | 7% | 27% (4×) | 50% | Gated; verified-generation (compile + repair loop) re-exam in progress |
 
 ## Repo map
 
