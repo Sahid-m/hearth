@@ -139,3 +139,13 @@ Stretch: Codex Responses-API gateway · agentic helper (multi-step read/grep loo
 Everything on brunel lives in `~/hearth-rt` (uv binary, Python, caches, HF models, venv, DB, adapters, logs, tmp,
 secrets in `~/hearth-rt/.hearth.env`). No dotfile edits, nothing in `~/.cache`, `~/.local` or `/tmp`.
 All scripts source `~/hearth-rt/env.sh`.
+
+## 12. Mubit vs Hearth on coding agents (checked in docs.mubit.ai, 12 Dec)
+- Mubit supports Claude Code, Codex, Gemini CLI and Aider as a **proxy** (ANTHROPIC_BASE_URL / Codex model_provider)
+  with a Mubit key plus your own provider API key. **Subscription logins (Claude Pro/Max, ChatGPT/Codex) are refused (401).**
+- Its adapters only answer calls that pass a CapabilityMask: anything with `cache_control`, images/PDFs, thinking blocks
+  or provider built-in tools goes straight to the frontier. Tasks are keyed on system prompt + tools + model.
+  Claude Code's main loop uses prompt caching, so (our inference) most of its turns can't be replaced, only logged.
+- It also ships Mubit Memory (Claude Code / Codex plugin, hooks-based lessons) and an MCP server to *manage* Mubit.
+- Hearth's angle: DELEGATE saves on exactly those main-loop turns (pieces, not whole calls), works with subscription
+  logins (MCP doesn't touch auth; gateway passes credentials through untouched), and runs on your own GPUs.
