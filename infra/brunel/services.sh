@@ -77,7 +77,11 @@ status_one() {
     engine) port=8790 ;;
     dash) port=8080 ;;
   esac
-  if curl -fsS -m 2 "http://127.0.0.1:$port/health" >/dev/null 2>&1 || curl -fsS -m 2 "http://127.0.0.1:$port/" >/dev/null 2>&1; then
+  health_path=/health
+  if [ "$svc" = gateway ]; then
+    health_path=/_hearth/health
+  fi
+  if curl -fsS -m 2 "http://127.0.0.1:$port$health_path" >/dev/null 2>&1 || curl -fsS -m 2 "http://127.0.0.1:$port/" >/dev/null 2>&1; then
     echo " http=up"
   else
     echo " http=down"

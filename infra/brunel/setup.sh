@@ -10,6 +10,7 @@ mkdir -p "$HEARTH_RT"
 cat > "$HEARTH_RT/env.sh" <<'ENVEOF'
 # Hearth runtime environment. Source this before running any Hearth command on brunel.
 export HEARTH_RT="$HOME/hearth-rt"
+export HEARTH_RUNTIME_DIR="$HEARTH_RT"
 export PATH="$HEARTH_RT/bin:$HEARTH_RT/.venv/bin:$PATH"
 export UV_CACHE_DIR="$HEARTH_RT/cache/uv"
 export UV_PYTHON_INSTALL_DIR="$HEARTH_RT/python"

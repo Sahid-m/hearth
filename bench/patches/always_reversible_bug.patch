@@ -1,0 +1,13 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index bf50195..f23dda1 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2771,7 +2771,7 @@ def always_reversible(iterable):
+     try:
+         return reversed(iterable)
+     except TypeError:
+-        return reversed(list(iterable))
++        return iter(list(iterable))
+ 
+ 
+ def consecutive_groups(iterable, ordering=None):
