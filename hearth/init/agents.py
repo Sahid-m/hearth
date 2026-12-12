@@ -116,22 +116,41 @@ def codex_uninstall(project: Path, report: Report, runner: Runner = subprocess.r
 OPENCODE_SCHEMA = "https://opencode.ai/config.json"
 
 
-def _opencode_entry(v2: bool) -> dict:
-    # V1 shape (`mcp.<name>` + `enabled`) is read by both OpenCode 1 and 2 (V2 migrates it in memory).
-    # If the file already uses the V2-only `mcp.servers` map, write the native V2 shape there instead.
-    entry: dict = {"type": "local", "command": [mcp_command()], "environment": {"HEARTH_CLIENT": "opencode"}}
-    if v2:
-        entry["codemode"] = False  # keep the tools on the native tool list so the model sees the descriptions
-    else:
-        entry["enabled"] = True
-    return entry
+def _opencode_entry() -> dict:
+    # OpenCode 2 does not read server names directly under `mcp`; use the native v2 shape.
+    # codemode=false exposes the tools directly so their descriptions teach the model when to delegate.
+    return {
+        "type": "local",
+        "command": [mcp_command()],
+        "environment": {"HEARTH_CLIENT": "opencode"},
+        "disabled": False,
+        "codemode": False,
+    }
+
+
+def _opencode_migrate_mcp(mcp: dict) -> dict:
+    """Return `mcp` with any v1 direct server entries moved into v2 `servers`."""
+    out = dict(mcp)
+    servers = dict(out.get("servers") or {})
+    for name, entry in list(out.items()):
+        if name in ("servers", "timeout") or not isinstance(entry, dict):
+            continue
+        if not ("type" in entry or "command" in entry or "url" in entry):
+            continue
+        migrated = dict(entry)
+        if "enabled" in migrated:
+            migrated["disabled"] = not bool(migrated.pop("enabled"))
+        servers.setdefault(name, migrated)
+        out.pop(name)
+    out["servers"] = servers
+    return out
 
 
 def _opencode_path(project: Path) -> Path:
     if (project / "opencode.jsonc").exists() and not (project / "opencode.json").exists():
         raise InitError(
-            f"{project / 'opencode.jsonc'} exists; hearth won't rewrite JSONC (comments). Add this under \"mcp\" "
-            f"yourself: \"{SERVER_NAME}\": {json.dumps(_opencode_entry(False))}"
+            f"{project / 'opencode.jsonc'} exists; hearth won't rewrite JSONC (comments). "
+            f"Add this under \"mcp.servers\" yourself: \"{SERVER_NAME}\": {json.dumps(_opencode_entry())}"
         )
     return project / "opencode.json"
 
@@ -146,12 +165,10 @@ def opencode_install(project: Path, report: Report, runner: Runner = subprocess.
         data = json.loads(path.read_text()) if path.exists() else {"$schema": OPENCODE_SCHEMA}
     except json.JSONDecodeError as e:
         raise InitError(f"{path} is not valid JSON ({e}); fix it first") from e
-    mcp = data.setdefault("mcp", {})
-    if isinstance(mcp.get("servers"), dict):
-        mcp.pop(SERVER_NAME, None)
-        mcp["servers"][SERVER_NAME] = _opencode_entry(True)
-    else:
-        mcp[SERVER_NAME] = _opencode_entry(False)
+    mcp = _opencode_migrate_mcp(data.setdefault("mcp", {}))
+    mcp["servers"].pop(SERVER_NAME, None)
+    mcp["servers"][SERVER_NAME] = _opencode_entry()
+    data["mcp"] = mcp
     write_if_changed(path, _dump(data), report)
     install_instructions(project / "AGENTS.md", report)
 

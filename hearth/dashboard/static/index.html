@@ -4,174 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2ece1">
-  <title>Hearth · live</title>
+  <title>Hearth · Operations</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6' fill='%2316130f'/%3E%3Cpath d='M12 5.5c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z' fill='%23e2412a'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,0..100&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/app.css">
-  <script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.add('motion-fallback')},4000);</script>
 </head>
 <body>
-<div class="page">
-  <header class="site-header">
-    <nav class="site-nav" aria-label="Main">
-      <a class="logo" href="#top" aria-label="Hearth, top of page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z" fill="var(--chilli)"/></svg>
-        <span>Hearth</span>
-      </a>
-      <div class="nav-links">
-        <a href="#gpus" class="nav-link">GPUs</a>
-        <a href="#savings" class="nav-link">Savings</a>
-        <a href="#learn" class="nav-link">Specialists</a>
-        <a href="#feed" class="nav-link">Live feed</a>
-        <a href="#bench" class="nav-link">Before → After</a>
-      </div>
-      <div class="nav-status">
-        <span class="status-pill" id="live-pill" data-state="connecting"><span class="kicker-dot" aria-hidden="true"></span><span class="label" id="live-label">Connecting</span></span>
-      </div>
+<div class="app">
+  <aside class="side" aria-label="Sidebar">
+    <a class="brand" href="#/overview" aria-label="Hearth overview">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z" fill="var(--chilli)"/></svg>
+      <span>Hearth</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/overview" data-view="overview"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Overview</a>
+      <a href="#/delegations" data-view="delegations"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 8 8"/><path d="M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></svg>Delegations</a>
+      <a href="#/gateway" data-view="gateway"><svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.6"/><circle cx="12.5" cy="3.5" r="1.6"/><circle cx="12.5" cy="12.5" r="1.6"/><path d="M5.1 8h2.4c1.5 0 1.9-4.5 3.4-4.5"/><path d="M7.5 8c1.5 0 1.9 4.5 3.4 4.5"/></svg>Gateway</a>
+      <a href="#/specialists" data-view="specialists"><svg viewBox="0 0 16 16"><path d="M8 2.2 13.8 5 8 7.8 2.2 5z"/><path d="M4.5 6.2v3.3c0 1 1.6 2 3.5 2s3.5-1 3.5-2V6.2"/><path d="M13.8 5v4"/></svg>Specialists</a>
+      <a href="#/gpus" data-view="gpus"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/><rect x="6" y="6" width="4" height="4" rx=".6"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2"/></svg>GPUs</a>
+      <a href="#/bench" data-view="bench"><svg viewBox="0 0 16 16"><path d="M2.5 13.5h11"/><rect x="3.5" y="7" width="2.4" height="5" rx=".5"/><rect x="6.8" y="3.5" width="2.4" height="8.5" rx=".5"/><rect x="10.1" y="9" width="2.4" height="3" rx=".5"/></svg>Bench</a>
     </nav>
-  </header>
+    <div class="side-foot">
+      <p class="side-label">Connections</p>
+      <ul class="conn" id="conn">
+        <li data-k="api"><span class="cdot"></span><span>Hearth API</span><span class="cv">—</span></li>
+        <li data-k="engine"><span class="cdot"></span><span>Engine</span><span class="cv">—</span></li>
+        <li data-k="helper"><span class="cdot"></span><span>Helper model</span><span class="cv">—</span></li>
+      </ul>
+      <p class="side-meta mono">GPU0 serve · GPU1 train</p>
+    </div>
+  </aside>
 
-  <main>
-    <!-- Hero: today's net saving -->
-    <section class="hero shell" id="top" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="label kicker" data-reveal><span class="kicker-dot" aria-hidden="true"></span><span id="hero-kicker">Live · helper agents on our own GPUs</span></p>
-        <h1 class="h1 hero-title" id="hero-title" data-reveal="lines">
-          <span class="w"><span class="money" id="net-usd" data-fmt="usd">$0.00</span></span><br>
-          <span class="w"><span class="hl">saved</span></span> <span class="w"><span class="italic">today.</span></span>
-        </h1>
-        <p class="lede" data-reveal style="--d:420ms">
-          <strong><span id="tokens-saved" data-fmt="tokens">0</span> tokens</strong> kept out of the frontier.
-          Claude Code, Codex and OpenCode hand the grunt work to helpers on GPU0, and learned jobs never leave the box.
-        </p>
-        <dl class="hero-meta" data-reveal style="--d:540ms">
-          <div><dt class="label">Delegated tasks</dt><dd><span id="m-tasks" data-fmt="int">0</span></dd></div>
-          <div><dt class="label">Answered locally</dt><dd><span id="m-local" data-fmt="int">0</span></dd></div>
-          <div><dt class="label">GPU time cost</dt><dd><span id="m-gpu" data-fmt="usd">$0.00</span></dd></div>
-        </dl>
+  <div class="main">
+    <header class="top">
+      <div class="crumb">
+        <h1 id="page-title">Overview</h1>
+        <span class="crumb-sub" id="page-sub">Savings, helpers and GPUs</span>
       </div>
-
-      <aside class="slip split-card" data-reveal style="--d:240ms" aria-label="Delegate versus replace">
-        <div class="slip-top label"><span>Two ways to save</span><span id="split-since">Today</span></div>
-        <div class="split-body">
-          <div class="split-bar" aria-hidden="true">
-            <span class="split-seg seg-delegate" id="seg-delegate" style="flex-grow:1"></span>
-            <span class="split-seg seg-replace" id="seg-replace" style="flex-grow:0"></span>
-          </div>
-          <div class="split-cols">
-            <div class="split-col">
-              <p class="label split-name"><span class="swatch swatch-delegate"></span>Delegate</p>
-              <p class="split-usd"><span id="d-usd" data-fmt="usd">$0.00</span></p>
-              <p class="split-sub"><span id="d-n" data-fmt="int">0</span> tasks handed to helpers over MCP</p>
-              <p class="split-tok label"><span id="d-tok" data-fmt="tokens">0</span> tokens</p>
-            </div>
-            <div class="split-col">
-              <p class="label split-name"><span class="swatch swatch-replace"></span>Replace</p>
-              <p class="split-usd"><span id="r-usd" data-fmt="usd">$0.00</span></p>
-              <p class="split-sub"><span id="r-n" data-fmt="int">0</span> model calls answered by specialists, <span id="r-fb" data-fmt="int">0</span> fell back</p>
-              <p class="split-tok label"><span id="r-tok" data-fmt="tokens">0</span> tokens</p>
-            </div>
-          </div>
+      <div class="top-right">
+        <div class="seg" id="range" role="group" aria-label="Time range">
+          <button type="button" data-range="today">Today</button>
+          <button type="button" data-range="1h">1h</button>
+          <button type="button" data-range="all">All</button>
         </div>
-        <div class="slip-foot">
-          <span class="label">Rule</span>
-          <span>Learned and exam-passed → answer locally. Otherwise the frontier delegates the pieces.</span>
-        </div>
-      </aside>
-    </section>
-
-    <!-- GPU strip -->
-    <section class="section shell" id="gpus" aria-labelledby="gpus-title">
-      <div class="section-head">
-        <div>
-          <p class="label section-no" data-reveal>01 · The box</p>
-          <h2 class="h3" id="gpus-title" data-reveal style="--d:80ms">Eight GPUs. <span class="italic">Two are ours.</span></h2>
-        </div>
-        <p class="section-meta" data-reveal style="--d:160ms">GPU0 serves the helpers. GPU1 trains specialists only when it is idle, and steps aside the moment another team needs it. GPUs 2–7 belong to other users and are never touched.</p>
+        <span class="live" id="live" data-state="connecting"><span class="ldot"></span><span id="live-label">Connecting</span></span>
+        <span class="updated mono" id="updated">—</span>
       </div>
-      <div class="gpu-strip" id="gpu-strip" data-reveal style="--d:200ms"></div>
-    </section>
-
-    <!-- Savings by agent and by kind -->
-    <section class="section shell" id="savings" aria-labelledby="savings-title">
-      <div class="section-head">
-        <div>
-          <p class="label section-no" data-reveal>02 · Where it saved</p>
-          <h2 class="h3" id="savings-title" data-reveal style="--d:80ms">Every agent, <span class="italic">every kind of job.</span></h2>
-        </div>
-        <p class="section-meta" data-reveal style="--d:160ms">Estimated frontier spend avoided today, priced at each agent's own model. The measured numbers are in the before and after below.</p>
-      </div>
-      <div class="two-col">
-        <article class="slip" data-reveal style="--d:120ms">
-          <div class="slip-top label"><span>By agent</span><span id="agents-meta">Today</span></div>
-          <ol class="agent-list" id="agent-list"></ol>
-        </article>
-        <article class="slip" data-reveal style="--d:220ms">
-          <div class="slip-top label"><span>By job kind</span><span id="kinds-meta">Today</span></div>
-          <ol class="kind-list" id="kind-list"></ol>
-        </article>
-      </div>
-    </section>
-
-    <!-- Specialists -->
-    <section class="section shell" id="learn" aria-labelledby="learn-title">
-      <div class="section-head">
-        <div>
-          <p class="label section-no" data-reveal>03 · Learn</p>
-          <h2 class="h3" id="learn-title" data-reveal style="--d:80ms">Idle GPU time trains <span class="italic">specialists.</span></h2>
-        </div>
-        <p class="section-meta" data-reveal style="--d:160ms">Every delegated task is logged. A small LoRA per job kind trains on GPU1, then sits a held-out exam. It goes live only at 90% of the teacher's score, and fails closed.</p>
-      </div>
-      <div class="learn-grid">
-        <article class="slip train-card" id="train-card" data-reveal style="--d:120ms"></article>
-        <div class="adapter-grid" id="adapter-grid" data-reveal style="--d:220ms"></div>
-      </div>
-    </section>
-
-    <!-- Live feed -->
-    <section class="section shell" id="feed" aria-labelledby="feed-title">
-      <div class="section-head">
-        <div>
-          <p class="label section-no" data-reveal>04 · Live feed</p>
-          <h2 class="h3" id="feed-title" data-reveal style="--d:80ms">Work, <span class="italic">as it happens.</span></h2>
-        </div>
-        <p class="section-meta" data-reveal style="--d:160ms">Delegated tasks from the MCP helpers and model calls through the gateway, newest first.</p>
-      </div>
-      <article class="slip feed-card" data-reveal style="--d:120ms">
-        <div class="slip-top label"><span>Newest first</span><span id="feed-meta">Refreshes every 2s</span></div>
-        <div class="feed-head label" aria-hidden="true">
-          <span>Time</span><span>Agent</span><span>Job</span><span>Route</span><span class="r">Tokens saved</span><span class="r">Latency</span>
-        </div>
-        <ol class="feed" id="feed-list" aria-live="polite"></ol>
-      </article>
-    </section>
-
-    <!-- Before -> After (coal band) -->
-    <section class="band" id="bench" aria-labelledby="bench-title">
-      <div class="shell">
-        <div class="section-head band-head">
-          <div>
-            <p class="label section-no band-label" data-reveal>05 · Before → After</p>
-            <h2 class="h2" id="bench-title" data-reveal style="--d:80ms">Same six tasks. <span class="italic">A fraction of the frontier.</span></h2>
-          </div>
-          <p class="section-meta band-meta" data-reveal style="--d:160ms">Measured A/B runs on a pinned open-source repo: each agent alone, then the same agent with Hearth. Every task has a deterministic checker.</p>
-        </div>
-        <div class="bench-grid" id="bench-grid" data-reveal style="--d:200ms"></div>
-        <p class="bench-foot label" id="bench-foot"></p>
-      </div>
-      <footer class="footer shell">
-        <div class="footer-row">
-          <span>Hearth · helper agents on your own GPUs</span>
-          <span class="footer-status"><span class="up" id="up-api" data-ok="0">Hearth API</span><span class="up" id="up-engine" data-ok="0">Engine</span><span id="clock" class="mono">--:--:--</span></span>
-        </div>
-      </footer>
-      <div class="wordmark" aria-hidden="true">Hearth</div>
-    </section>
-  </main>
+    </header>
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
 </div>
-<div class="toast" id="toast" role="status" hidden></div>
+<div class="tip" id="tip" hidden></div>
 <script src="/static/app.js"></script>
 </body>
 </html>

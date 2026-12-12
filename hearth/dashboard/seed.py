@@ -143,6 +143,8 @@ def seed(path: Path, n_tasks: int = 420, n_calls: int = 90, seed_value: int = 7)
                              "gpu_seconds": 4680, "message": "step 400/400 · exam 88% (passed)"})
     db.insert(conn, "jobs", {"id": db.new_id("demo_job"), "kind": "train:explain", "gpu": config.TRAIN_GPU,
                              "status": "running", "started": now - 26 * 60, "gpu_seconds": 1500,
+                             "args_json": json.dumps({"kind": "explain", "max_steps": 480,
+                                                      "_demo_progress": [212, 480, 0.91]}),
                              "message": "step 212/480 · loss 0.91"})
     for row in bench_rows(rng, now):
         db.insert(conn, "bench_runs", row)

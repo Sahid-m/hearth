@@ -71,6 +71,12 @@ def test_parse_opencode_events_and_plain_text():
     assert ag.OpenCode.parse("just text\n").answer == "just text"
 
 
+def test_parse_opencode_counts_codemode_hearth_calls():
+    ev = {"type": "tool_use", "part": {"type": "tool", "tool": "execute", "metadata": {"metadata": {
+        "toolCalls": [{"tool": "hearth.hearth_delegate"}, {"tool": "other"}]}}}}
+    assert ag.OpenCode.parse(json.dumps(ev)).tool_calls_hearth == 1
+
+
 # ---------------------------------------------------------------- invocations
 
 def test_claude_invocation_modes(tmp_path):
@@ -97,6 +103,24 @@ def test_codex_invocation_modes(tmp_path):
     joined = " ".join(h.argv)
     assert "--ignore-user-config" in h.argv and "mcp_servers.hearth.command=" in joined
     assert 'HEARTH_RUN_TAG="t9"' in joined and 'HEARTH_CLIENT="codex"' in joined
+    assert "<!-- hearth:begin -->" in h.files[str(tmp_path / "AGENTS.md")]
+
+
+def test_opencode_invocation_modes(tmp_path):
+    c = ag.OpenCode()
+    base = c.invocation("task", tmp_path, "baseline", "tb", tmp_path, model="openai/gpt-5.4-mini")
+    cfg = json.loads(base.files[str(tmp_path / "opencode.json")])
+    assert cfg["mcp"]["servers"]["hearth"]["disabled"] is True
+    assert cfg["providers"]["openai"]["settings"]["baseURL"].endswith(":8787/v1")
+    assert "OPENCODE_CONFIG" not in base.env and "--standalone" in base.argv and "--auto" in base.argv
+    assert "--title" in base.argv and cfg["permissions"] == [{"action": "skill", "resource": "*", "effect": "deny"}]
+
+    h = c.invocation("task", tmp_path, "hearth", "th", tmp_path)
+    cfg = json.loads(h.files[str(tmp_path / "opencode.json")])
+    srv = cfg["mcp"]["servers"]["hearth"]
+    assert srv["disabled"] is False and srv["codemode"] is False and "enabled" not in srv
+    assert srv["environment"]["HEARTH_RUN_TAG"] == "th" and srv["environment"]["HEARTH_CLIENT"] == "opencode"
+    assert srv["command"][0].endswith("hearth-mcp")
     assert "<!-- hearth:begin -->" in h.files[str(tmp_path / "AGENTS.md")]
 
 

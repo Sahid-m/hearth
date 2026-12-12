@@ -218,23 +218,33 @@ class OpenCode:
             return False
 
     def invocation(self, prompt: str, cwd: Path, mode: str, run_tag: str, tmp: Path, model: str | None = None) -> Invocation:
-        cfg: dict = {"$schema": "https://opencode.ai/config.json"}
+        # OpenCode v2 ignores OPENCODE_CONFIG, so write a project config into the temporary workdir.
+        # Route the frontier model through the gateway in both modes; only the MCP server/policy differ.
+        cfg: dict = {
+            "$schema": "https://opencode.ai/config.json",
+            # Keep user-level skills out of both benchmark modes; they add unrelated prompt tokens.
+            "permissions": [{"action": "skill", "resource": "*", "effect": "deny"}],
+            "providers": {"openai": {"env": ["OPENAI_API_KEY"], "settings": {
+                "baseURL": config.GATEWAY_URL.rstrip("/") + "/v1", "transport": "http", "encoding": "none"}}},
+        }
         files = {}
         if mode == "hearth":
-            cfg["mcp"] = {"hearth": {"type": "local", "command": [hearth_mcp_command()], "enabled": True,
-                                     "environment": hearth_env(self.name, run_tag)}}
+            cfg["mcp"] = {"servers": {"hearth": {
+                "type": "local", "command": [hearth_mcp_command()], "environment": hearth_env(self.name, run_tag),
+                "disabled": False, "codemode": False,
+            }}}
             files[str(cwd / "AGENTS.md")] = block()
         else:
-            cfg["mcp"] = {"hearth": {"type": "local", "command": ["true"], "enabled": False}}
-        cfg_file = tmp / f"{run_tag}.opencode.json"
-        files[str(cfg_file)] = json.dumps(cfg)
-        argv = [self.binary, "run"]
+            # Mask any same-named server inherited from an outer config without connecting to it.
+            cfg["mcp"] = {"servers": {"hearth": {"type": "local", "command": ["true"], "disabled": True}}}
+        files[str(cwd / "opencode.json")] = json.dumps(cfg, indent=2)
+        argv = [self.binary, "run", "--standalone", "--auto", "--title", run_tag]
         if self._supports_json():
             argv += ["--format", "json"]
         if model:
             argv += ["--model", model]
         argv.append(prompt)
-        return Invocation(argv=argv, env={"OPENCODE_CONFIG": str(cfg_file)}, cwd=cwd, files=files)
+        return Invocation(argv=argv, env={}, cwd=cwd, files=files)
 
     @staticmethod
     def parse(stdout: str, model: str | None = None) -> Usage:
@@ -265,8 +275,14 @@ class OpenCode:
             if part.get("type") == "text" and part.get("text"):
                 texts.append(part["text"])
             tool = str(part.get("tool") or "")
-            if part.get("type") == "tool" and tool.startswith("hearth"):
-                calls += 1
+            if part.get("type") == "tool":
+                if tool.startswith("hearth"):
+                    calls += 1
+                metadata = part.get("metadata") if isinstance(part.get("metadata"), dict) else {}
+                meta = metadata.get("metadata") if isinstance(metadata.get("metadata"), dict) else {}
+                for call in meta.get("toolCalls") or []:
+                    if isinstance(call, dict) and str(call.get("tool") or "").startswith("hearth"):
+                        calls += 1
             model = part.get("modelID") or model
         if not events:  # plain-text output (no --format json): the whole stdout is the answer
             return Usage(answer=stdout.strip(), extra={"note": "no JSON events; usage unknown"})
@@ -291,5 +307,5 @@ def write_files(inv: Invocation) -> None:
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
-        if p.name == "AGENTS.md" and (inv.cwd / ".git").exists():
-            wd.exclude(inv.cwd, "/AGENTS.md")
+        if p.name in ("AGENTS.md", "opencode.json") and (inv.cwd / ".git").exists():
+            wd.exclude(inv.cwd, "/" + p.name)

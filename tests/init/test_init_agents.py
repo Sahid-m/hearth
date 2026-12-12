@@ -81,8 +81,9 @@ def test_all_install_idempotent_and_uninstall(env):
     # OpenCode
     oc = json.loads((project / "opencode.json").read_text())
     assert oc["$schema"] == "https://opencode.ai/config.json"
-    assert oc["mcp"]["hearth"] == {
-        "type": "local", "command": [mcp_command()], "environment": {"HEARTH_CLIENT": "opencode"}, "enabled": True,
+    assert oc["mcp"]["servers"]["hearth"] == {
+        "type": "local", "command": [mcp_command()], "environment": {"HEARTH_CLIENT": "opencode"},
+        "disabled": False, "codemode": False,
     }
 
     agents.run("all", project, uninstall=True, runner=fake)
@@ -136,10 +137,10 @@ def test_opencode_merges_existing(env):
     (project / "opencode.json").write_text(json.dumps({"model": "anthropic/claude-sonnet-4", "mcp": {"x": {"type": "local", "command": ["x"]}}}))
     agents.run("opencode", project)
     oc = json.loads((project / "opencode.json").read_text())
-    assert oc["model"] == "anthropic/claude-sonnet-4" and set(oc["mcp"]) == {"x", "hearth"}
+    assert oc["model"] == "anthropic/claude-sonnet-4" and set(oc["mcp"]["servers"]) == {"x", "hearth"}
     agents.run("opencode", project, uninstall=True)
     oc = json.loads((project / "opencode.json").read_text())
-    assert oc == {"model": "anthropic/claude-sonnet-4", "mcp": {"x": {"type": "local", "command": ["x"]}}}
+    assert oc == {"model": "anthropic/claude-sonnet-4", "mcp": {"servers": {"x": {"type": "local", "command": ["x"]}}}}
 
 
 def test_opencode_v2_shape(env):
@@ -149,6 +150,7 @@ def test_opencode_v2_shape(env):
     oc = json.loads((project / "opencode.json").read_text())
     assert oc["mcp"]["servers"]["hearth"]["command"] == [mcp_command()]
     assert "enabled" not in oc["mcp"]["servers"]["hearth"]
+    assert oc["mcp"]["servers"]["hearth"]["disabled"] is False
 
 
 def test_instruction_block_replaced_in_place(env):

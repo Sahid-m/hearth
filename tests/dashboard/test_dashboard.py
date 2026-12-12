@@ -150,3 +150,196 @@ def test_app_serves_page_and_state_with_upstreams_down(monkeypatch):
     assert len(s["gpus"]) == 8
     assert client.get("/api/raw/ledger").json()["ok"] is False
     assert client.get("/api/raw/nope").status_code == 404
+
+
+# ---------------------------------------------------------------- real engine shapes (hearth/engine/core.py)
+
+def engine_job(**kw):
+    j = {"id": "job_1", "kind": "train:commit_msg", "gpu": config.TRAIN_GPU, "status": "running",
+         "started": time.time() - 120, "ended": None, "gpu_seconds": 100.0, "message": "training",
+         "progress": {"step": 120, "total_steps": 400, "loss": 0.734, "eta_s": 300.0}, "progress_frac": 0.3,
+         "trainer_state": "training", "pid": 123, "ckpt": None, "log_path": None, "args": {}, "stopping": False}
+    j.update(kw)
+    return j
+
+
+def engine_gpu(idx, **kw):
+    g = {"idx": idx, "util": 10, "mem_used_mb": 1000, "mem_total_mb": 49140, "foreign_procs": 0, "hearth_procs": 0,
+         "idle": True, "allowed": idx in config.ALLOWED_GPUS, "foreign": [], "hearth": [], "demo_foreign": False,
+         "idle_for_s": 30.0, "busy_reason": None, "train_gpu": idx == config.TRAIN_GPU, "stale": False}
+    g.update(kw)
+    return g
+
+
+def test_parse_progress_prefers_engine_fields_then_falls_back():
+    assert dash.parse_progress(engine_job()) == pytest.approx(0.3)
+    assert dash.parse_progress(engine_job(progress_frac=None)) == pytest.approx(0.3)  # 120/400
+    assert dash.parse_progress(engine_job(progress_frac=None, progress=None, message="step 50/200")) == pytest.approx(0.25)
+    assert dash.parse_progress(engine_job(progress_frac=None, progress=None, message="training")) is None
+    assert dash.parse_progress(engine_job(progress_frac=None, progress=None, status="done", message="done")) == 1.0
+    assert dash.parse_progress(engine_job(progress_frac=None, progress={"step": None, "total_steps": None,
+                                                                         "loss": 1.0, "eta_s": None})) is None
+
+
+def test_pick_job_exposes_step_loss_eta_and_simulation():
+    j = dash.pick_job([engine_job()])
+    assert (j["step"], j["total_steps"], j["loss"], j["eta_s"]) == (120, 400, pytest.approx(0.734), 300.0)
+    assert j["progress"] == pytest.approx(0.3) and not j["simulated"] and j["trainer_state"] == "training"
+    y = dash.pick_job([engine_job(status="yielded", gpu_idle_for_s=4.0, progress_frac=0.3,
+                                  message="stepped aside for pid 9 (demo-foreign simulation); checkpoint saved")])
+    assert y["simulated"] and y["gpu_idle_for_s"] == 4.0
+    real = dash.pick_job([engine_job(status="yielded", message="stepped aside for pid 77 (alice); checkpoint saved")])
+    assert not real["simulated"]
+    legacy = dash.pick_job([engine_job(progress=None, progress_frac=None, message="step 10/40 · loss 1.5")])
+    assert (legacy["step"], legacy["total_steps"], legacy["loss"]) == (10, 40, 1.5)
+
+
+def test_gpus_use_engine_extras_and_demo_foreign():
+    t = config.TRAIN_GPU
+    gpus = [engine_gpu(i) for i in range(8)]
+    gpus[t] = engine_gpu(t, demo_foreign=True, foreign=["pid 9 (demo-foreign simulation)"], foreign_procs=1,
+                         busy_reason="foreign: pid 9 (demo-foreign simulation)", util=70)
+    gpus[3] = engine_gpu(3, foreign=["pid 5 (bob)"], foreign_procs=1, stale=True)
+    out = dash.build_gpus(gpus, [])  # no job at all: demo_foreign alone shows the yielded state
+    assert out[t]["role"] == "yielded" and out[t]["simulated"] is True
+    assert out[t]["foreign"] == ["pid 9 (demo-foreign simulation)"] and out[t]["busy_reason"].startswith("foreign")
+    assert out[3]["role"] == "not ours" and out[3]["stale"] is True and out[3]["foreign_procs"] == 1
+    # a real foreign process: yielded job, not a simulation
+    gpus[t] = engine_gpu(t, foreign=["pid 77 (alice)"], foreign_procs=1)
+    out = dash.build_gpus(gpus, [engine_job(status="yielded", message="stepped aside for pid 77 (alice)")])
+    assert out[t]["role"] == "yielded" and out[t]["simulated"] is False
+    # trainer asked to stop counts as stepping aside; plain running is training
+    assert dash.build_gpus([engine_gpu(i) for i in range(8)], [engine_job(stopping=True)])[t]["role"] == "yielded"
+    assert dash.build_gpus([engine_gpu(i) for i in range(8)], [engine_job()])[t]["role"] == "training"
+
+
+def test_train_gpu_follows_engine_flag(monkeypatch):
+    gpus = [engine_gpu(i, train_gpu=(i == 0)) for i in range(8)]
+    out = dash.build_gpus(gpus, [engine_job(gpu=0)])
+    assert out[0]["role"] == "training" and out[0]["train_gpu"]
+    s = dash.normalize(all_down() | {"gpus": ok(gpus), "jobs": ok([engine_job(gpu=0)])})
+    assert s["config"]["train_gpu"] == 0
+
+
+def test_fake_server_matches_engine_shapes(tmp_path):
+    from hearth.common.schema import GpuState, JobInfo
+    from hearth.dashboard import fake
+    path = tmp_path / "demo.db"
+    seed_mod.seed(path, n_tasks=10, n_calls=5)
+    sim = fake.Sim(path, simulate=True)
+    client = TestClient(fake.create_app(sim))
+    gpus = client.get("/v1/gpus").json()
+    extras = {"foreign", "hearth", "demo_foreign", "idle_for_s", "busy_reason", "train_gpu", "stale"}
+    for g in gpus:
+        GpuState(**g)
+        assert extras <= set(g)
+    jobs = client.get("/v1/jobs").json()
+    for j in jobs:
+        JobInfo(**j)
+        assert {"progress", "progress_frac", "trainer_state", "args", "stopping"} <= set(j)
+        assert set(j["progress"]) == {"step", "total_steps", "loss", "eta_s"}
+    sim.force_yield = True
+    sim.tick()
+    gpus = client.get("/v1/gpus").json()
+    train = next(g for g in gpus if g["train_gpu"])
+    assert train["demo_foreign"] and "demo-foreign simulation" in train["foreign"][0]
+    running = [j for j in client.get("/v1/jobs").json() if j["status"] == "yielded"]
+    assert running and running[0]["message"].startswith("stepped aside for pid") and "gpu_idle_for_s" in running[0]
+    s = dash.normalize(all_down() | {"gpus": ok(gpus), "jobs": ok(client.get("/v1/jobs").json())})
+    assert s["gpus"][config.TRAIN_GPU]["role"] == "yielded" and s["gpus"][config.TRAIN_GPU]["simulated"]
+    assert s["job"]["simulated"] and s["job"]["step"] is not None
+
+
+# ---------------------------------------------------------------- dashboard shape: ranges, series, KPIs, views
+
+def test_range_since():
+    now = 1_000_000.0
+    assert dash.range_since("1h", now) == now - 3600
+    assert dash.range_since("all", now) == 0.0
+    assert dash.range_since("today", now) == dash._start_of_today()
+
+
+def test_series_buckets_split_delegate_and_replace():
+    now = time.time()
+    tasks = [{"id": "t1", "ts": now - 50, "est_usd_saved": 0.5, "est_frontier_tokens_saved": 100, "gpu_seconds": 2},
+             {"id": "t2", "ts": now - 3000, "est_usd_saved": 0.25, "est_frontier_tokens_saved": 50},
+             {"id": "t3", "ts": now - 10, "est_usd_saved": 9, "error": "boom"},
+             {"id": "old", "ts": now - 7200, "est_usd_saved": 9}]
+    calls = [{"id": "c1", "ts": now - 40, "route": "local", "est_usd_saved": 0.2, "input_tokens": 70,
+              "output_tokens": 30, "latency_ms": 500},
+             {"id": "c2", "ts": now - 30, "route": "fallback"}, {"id": "c3", "ts": now - 20, "route": "passthrough"}]
+    s = dash.build_series(tasks, calls, now - 3600, now, n=12)
+    assert len(s["t"]) == 12 and s["width_s"] == pytest.approx(300)
+    assert sum(s["delegate_usd"]) == pytest.approx(0.75)      # errored + out-of-range tasks excluded
+    assert sum(s["replace_usd"]) == pytest.approx(0.2)
+    assert sum(s["replace_tokens"]) == 100 and sum(s["delegate_tokens"]) == 150
+    assert sum(s["local"]) == 1 and sum(s["fallback"]) == 1 and sum(s["calls"]) == 3 and sum(s["tasks"]) == 2
+    assert s["delegate_usd"][-1] == pytest.approx(0.5) and sum(s["gpu_s"]) == pytest.approx(2.5)
+
+
+def test_series_all_range_starts_at_oldest_row():
+    now = time.time()
+    s = dash.build_series([{"ts": now - 86400, "est_usd_saved": 1}], [], 0.0, now, n=10)
+    assert s["t"][0] == pytest.approx(now - 86400)
+    assert sum(s["delegate_usd"]) == pytest.approx(1)
+
+
+def test_kpis_have_values_deltas_and_sparks():
+    now = time.time()
+    tasks = [{"ts": now - 100, "est_usd_saved": 1.0, "est_frontier_tokens_saved": 1000},
+             {"ts": now - 5000, "est_usd_saved": 2.0, "est_frontier_tokens_saved": 2000}]
+    calls = [{"ts": now - 60, "route": "local", "est_usd_saved": 0.5, "input_tokens": 10, "output_tokens": 0},
+             {"ts": now - 61, "route": "fallback"}]
+    hero = dash.build_hero(None, tasks, calls, now - 7200)
+    series = dash.build_series(tasks, calls, now - 7200, now)
+    k = dash.build_kpis(hero, series, tasks, calls, "today", now)
+    assert k["window_label"] == "last 1h"
+    assert k["net_usd"]["delta"] == pytest.approx(1.5, abs=0.01) and len(k["net_usd"]["spark"]) == 36
+    assert k["tasks"]["value"] == 2 and k["tasks"]["delta"] == 1
+    assert k["local"]["value"] == 1 and k["local"]["fallback"] == 1 and k["local"]["delta_fallback"] == 1
+    assert dash.build_kpis(hero, series, tasks, calls, "1h", now)["window_label"] == "last 10m"
+
+
+def test_normalize_views_add_page_data():
+    now = time.time()
+    tasks = [{"id": "t1", "ts": now - 5, "client": "codex", "kind": "explain", "est_usd_saved": 0.1,
+              "instruction": "x" * 400, "model": "spec-explain", "adapter_id": "a1"}]
+    calls = [{"id": "c1", "ts": now - 4, "client": "claude-code", "route": "local", "kind": "commit_msg"}]
+    jobs = [engine_job()]
+    raw = all_down() | {"tasks": ok(tasks), "gateway_calls": ok(calls), "jobs": ok(jobs),
+                        "health": ok({"ok": True, "vllm": "down"})}
+    base = dash.normalize(raw, rng="1h")
+    assert base["range"] == "1h" and "tasks" not in base and "calls" not in base and "jobs" not in base
+    assert base["health"] == {"api": True, "engine": True, "helper": False, "models": None}
+    assert base["feed"][0]["model"] == "spec-commit_msg"  # local gateway call is answered by the specialist
+    d = dash.normalize(raw, view="delegations")
+    assert d["tasks"][0]["agent_label"] == "Codex" and len(d["tasks"][0]["instruction"]) == 160
+    assert d["tasks"][0]["specialist"] is True
+    g = dash.normalize(raw, view="gateway")
+    assert g["calls"][0]["route"] == "local"
+    j = dash.normalize(raw, view="gpus")
+    assert j["jobs"][0]["progress"] == pytest.approx(0.3) and j["jobs"][0]["active"]
+
+
+def test_bench_per_task_rows():
+    rows = [
+        {"run_group": "g", "ts": 1, "agent": "codex", "task": "t1", "mode": "baseline", "usd": 1.0, "success": 1,
+         "frontier_input_tokens": 100, "delegations": 0},
+        {"run_group": "g", "ts": 2, "agent": "codex", "task": "t1", "mode": "hearth", "usd": 0.25, "success": 1,
+         "frontier_input_tokens": 40, "delegations": 2},
+    ]
+    pt = dash.build_bench(rows)["agents"][0]["per_task"]
+    assert pt[0]["task"] == "t1" and pt[0]["usd_reduction"] == pytest.approx(0.75)
+    assert pt[0]["hearth"]["delegations"] == 2 and pt[0]["token_reduction"] == pytest.approx(0.6)
+
+
+def test_state_endpoint_accepts_range_and_view(monkeypatch):
+    monkeypatch.setattr(config, "API_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(config, "ENGINE_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(dash, "local_bench_rows", lambda: [])
+    client = TestClient(dash.create_app())
+    s = client.get("/api/state", params={"range": "all", "view": "delegations"}).json()
+    assert s["range"] == "all" and s["view"] == "delegations" and s["tasks"] == []
+    s = client.get("/api/state", params={"range": "bogus", "view": "bogus"}).json()
+    assert s["range"] == "today" and s["view"] == "overview"
+    assert s["kpis"]["net_usd"]["value"] == 0

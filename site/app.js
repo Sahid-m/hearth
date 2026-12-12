@@ -1,9 +1,10 @@
 /* Hearth landing page: one small motion + form script, no dependencies.
  * - [data-split] headings: split into masked words for a staggered rise (aria-label keeps the sentence whole).
  * - [data-reveal] / [data-split]: get data-in when they enter the viewport; CSS does the transitions.
- * - #how: scroll progress across the tall section -> data-step (0..2) for the pinned diagram.
- * - Hero trace: a looping replay of one real delegation (only while visible).
- * - GPU panel, install tabs, results.json, waitlist forms.
+ * - #platform: scroll progress across the tall section -> data-step (0..3) for the pinned orbital panel.
+ * - #ending: scroll progress -> --z / --fire / --brand for the zoom into the rack.
+ * - Hero: canvas embers (only while the hero is on screen). Replay: a looping replay of one real delegation.
+ * - Install tabs, results.json, waitlist forms.
  */
 (function () {
   "use strict";
@@ -21,7 +22,7 @@
     wrap.setAttribute("aria-hidden", "true");
     var i = 0;
     var addWords = function (text, make) {
-      text.split(/\s+/).filter(Boolean).forEach(function (word) {
+      text.split(/[ \t\n\r]+/).filter(Boolean).forEach(function (word) {
         var w = document.createElement("span");
         w.className = "w";
         w.style.setProperty("--i", i++);
@@ -34,6 +35,11 @@
     };
     Array.prototype.slice.call(el.childNodes).forEach(function (node) {
       if (node.nodeType === 3) addWords(node.textContent, function () { return document.createElement("span"); });
+      else if (node.nodeType === 1 && node.classList.contains("hl")) addWords(node.textContent.trim().replace(/\s+/g, "\u00a0"), function () {
+        var c = document.createElement(node.tagName.toLowerCase());
+        c.className = node.className;
+        return c;
+      });
       else if (node.nodeType === 1) addWords(node.textContent, function () {
         var c = document.createElement(node.tagName.toLowerCase());
         if (node.className) c.className = node.className;
@@ -53,34 +59,177 @@
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
   $$("[data-reveal], [data-split]").forEach(function (el) { io.observe(el); });
 
-  /* ---------- Scroll: header state + pinned steps ---------- */
-  var how = $("#how");
-  var meter = how && $(".how-meter", how);
+  /* ---------- Scroll: header state, pinned platform steps, ending zoom ---------- */
+  var clamp01 = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+  var platform = $("#platform");
+  var endStage = $(".end-stage");
+  var ending = $("#ending");
+  var heroEl = $(".hero");
+  var heroLive = true;
   var ticking = false;
+  var progress = function (el) {
+    var r = el.getBoundingClientRect();
+    return { p: clamp01(-r.top / Math.max(1, r.height - window.innerHeight)), r: r };
+  };
   var onScroll = function () {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(function () {
       ticking = false;
-      var y = window.scrollY;
+      var y = window.scrollY, vh = window.innerHeight;
       if (y > 24) root.setAttribute("data-scrolled", ""); else root.removeAttribute("data-scrolled");
-      if (how) {
-        var r = how.getBoundingClientRect();
-        var vh = window.innerHeight;
-        var span = Math.max(1, r.height - vh);
-        var p = Math.min(1, Math.max(0, -r.top / span));
-        if (meter) meter.style.setProperty("--p", p.toFixed(4));
-        var step = String(Math.min(2, Math.floor(p * 3)));
-        if (how.getAttribute("data-step") !== step) how.setAttribute("data-step", step);
+      heroLive = y < vh * 1.05;
+      if (platform) {
+        var step = String(Math.min(3, Math.floor(progress(platform).p * 4)));
+        if (platform.getAttribute("data-step") !== step) platform.setAttribute("data-step", step);
+      }
+      if (ending && endStage && !reduce) {
+        var e = progress(ending);
+        if (e.r.top < vh && e.r.bottom > 0) {
+          var p = e.p;
+          var z = clamp01(p / 0.62);
+          z = z * z * z; // ease-in: slow approach, then rush into the vent
+          var fire = clamp01((p - 0.34) / 0.3);
+          var brand = clamp01((p - 0.6) / 0.24);
+          endStage.style.setProperty("--z", z.toFixed(4));
+          endStage.style.setProperty("--rack", (1 - clamp01((p - 0.42) / 0.2)).toFixed(4));
+          endStage.style.setProperty("--fire", (fire * (1 - 0.45 * brand) * (1 - 0.85 * clamp01((p - 0.86) / 0.14))).toFixed(4));
+          endStage.style.setProperty("--brand", brand.toFixed(4));
+        }
       }
     });
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   onScroll();
+  if (reduce && endStage) { endStage.style.setProperty("--brand", "1"); endStage.style.setProperty("--fire", ".5"); }
 
-  // Freeze SMIL packets for reduced motion (CSS can't reach animateMotion).
-  if (reduce) $$("svg").forEach(function (s) { if (s.pauseAnimations) s.pauseAnimations(); });
+  // In-page links: data-step jumps to a platform step; data-focus scrolls to the hero form and focuses it.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var behavior = reduce ? "auto" : "smooth";
+    if (a.hasAttribute("data-focus")) {
+      var field = $(a.getAttribute("data-focus"));
+      if (!field) return;
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: behavior });
+      setTimeout(function () { field.focus({ preventScroll: true }); }, reduce ? 0 : 750);
+    } else if (a.hasAttribute("data-step") && platform) {
+      e.preventDefault();
+      var r = platform.getBoundingClientRect();
+      var span = platform.offsetHeight - window.innerHeight;
+      var k = Number(a.getAttribute("data-step"));
+      window.scrollTo({ top: r.top + window.scrollY + span * ((k + 0.5) / 4), behavior: behavior });
+    }
+  });
+
+  // SMIL packets: frozen under reduced motion, paused while off-screen.
+  var smil = $$("svg").filter(function (s) { return s.querySelector("animateMotion, animate") && s.pauseAnimations; });
+  if (reduce) smil.forEach(function (s) { s.pauseAnimations(); });
+  else {
+    var sio = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { if (en.isIntersecting) en.target.unpauseAnimations(); else en.target.pauseAnimations(); });
+    });
+    smil.forEach(function (s) { sio.observe(s); });
+  }
+
+  /* ---------- Ending: reuse the hero rack for the zoom ---------- */
+  var rackSrc = $("[data-rack]");
+  var rackSlot = $("[data-rack-clone]");
+  if (rackSrc && rackSlot) {
+    var clone = rackSrc.cloneNode(true);
+    var defs = clone.querySelector("defs");
+    if (defs) defs.remove(); // gradient ids resolve to the hero's copy; no duplicate ids
+    clone.removeAttribute("class");
+    clone.removeAttribute("data-rack");
+    rackSlot.appendChild(clone);
+  }
+
+  /* ---------- Hero embers (canvas): vent flicker + rising sparks, only while the hero is on screen ---------- */
+  var canvas = $("[data-embers]");
+  if (canvas && heroEl && rackSrc && canvas.getContext) {
+    var ctx = canvas.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var W = 0, H = 0, vents = [], sparks = [], sc = 1;
+    var sprite = function (size, stops) {
+      var c = document.createElement("canvas");
+      c.width = c.height = size;
+      var g = c.getContext("2d");
+      var grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      stops.forEach(function (st) { grad.addColorStop(st[0], st[1]); });
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      return c;
+    };
+    var spark = sprite(32, [[0, "rgba(255,236,200,1)"], [0.25, "rgba(255,170,80,.9)"], [0.6, "rgba(226,65,42,.35)"], [1, "rgba(226,65,42,0)"]]);
+    var glow = sprite(64, [[0, "rgba(255,170,90,.75)"], [0.45, "rgba(226,65,42,.3)"], [1, "rgba(226,65,42,0)"]]);
+    var layout = function () {
+      var hr = heroEl.getBoundingClientRect();
+      W = hr.width; H = hr.height;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      var rr = rackSrc.getBoundingClientRect();
+      sc = Math.min(rr.width / 420, rr.height / 700);
+      var ox = rr.left - hr.left + (rr.width - 420 * sc) / 2;
+      var oy = rr.top - hr.top + (rr.height - 700 * sc) / 2;
+      vents = [];
+      for (var i = 0; i < 8; i++) vents.push({ x: ox + 150 * sc, y: oy + (72 + i * 72) * sc, w: 198 * sc, h: 30 * sc, ph: Math.random() * 6.28, sp: 0.8 + Math.random() * 1.4, k: (i === 4 || i === 7) ? 0.25 : 1 });
+    };
+    var spawn = function (s) {
+      var v = vents[(Math.random() * vents.length) | 0];
+      if (v.k < 1) v = vents[0];
+      s.x = v.x + Math.random() * v.w;
+      s.y = v.y + Math.random() * v.h;
+      if (Math.random() < 0.35) { s.y = vents[0].y - 20 * sc; } // some rise off the top of the chassis
+      s.vy = -(18 + Math.random() * 46) * Math.max(0.6, sc * 1.4);
+      s.vx = (Math.random() - 0.5) * 10;
+      s.life = 0; s.max = 2.5 + Math.random() * 4.5;
+      s.r = (0.8 + Math.random() * 2) * Math.max(0.7, sc * 1.3);
+      s.wob = Math.random() * 6.28;
+      return s;
+    };
+    var COUNT = window.innerWidth < 700 ? 38 : 72;
+    var draw = function (t, dt) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      for (var i = 0; i < vents.length; i++) {
+        var v = vents[i];
+        var f = 0.55 + 0.3 * Math.sin(t * v.sp + v.ph) + 0.15 * Math.sin(t * v.sp * 3.1 + v.ph * 2);
+        ctx.globalAlpha = 0.38 * f * v.k;
+        ctx.drawImage(glow, v.x - v.w * 0.25, v.y - v.h * 1.6, v.w * 1.5, v.h * 4.2);
+      }
+      if (dt === null) return;
+      for (var k = 0; k < sparks.length; k++) {
+        var s = sparks[k];
+        s.life += dt;
+        if (s.life > s.max || s.y < -10) { spawn(s); continue; }
+        s.x += (s.vx + Math.sin(t * 1.3 + s.wob) * 9) * dt;
+        s.y += s.vy * dt;
+        var a = Math.min(1, s.life / 0.5) * (1 - s.life / s.max);
+        ctx.globalAlpha = a;
+        var d = s.r * 6;
+        ctx.drawImage(spark, s.x - d / 2, s.y - d / 2, d, d);
+      }
+    };
+    layout();
+    for (var n = 0; n < COUNT; n++) { var s0 = spawn({}); s0.life = Math.random() * s0.max; s0.y -= Math.random() * 200 * sc; sparks.push(s0); }
+    if (window.ResizeObserver) new ResizeObserver(layout).observe(heroEl); else window.addEventListener("resize", layout);
+    if (reduce) {
+      var still = function () { draw(1.2, null); };
+      still();
+      window.addEventListener("resize", function () { layout(); still(); });
+    } else {
+      var last = performance.now();
+      var frame = function (now) {
+        var dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (heroLive && !document.hidden) draw(now / 1000, dt);
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    }
+  }
 
   /* ---------- Count-up helper ---------- */
   var countUp = function (el, to, ms) {
@@ -117,24 +266,6 @@
       if (visible && !timer) run();
     }, { threshold: 0.25 }).observe(trace);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && visible && !timer) run(); });
-  }
-
-  /* ---------- GPU panel ---------- */
-  var panel = $(".gpu-panel");
-  if (panel) {
-    var touched = false;
-    var setMode = function (m) {
-      panel.setAttribute("data-mode", m);
-      $$(".seg-btn", panel).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === m)); });
-    };
-    $$(".seg-btn", panel).forEach(function (b) {
-      b.addEventListener("click", function () { touched = true; setMode(b.getAttribute("data-mode")); });
-    });
-    new IntersectionObserver(function (es, obs) {
-      if (!es[0].isIntersecting) return;
-      obs.disconnect();
-      setTimeout(function () { if (!touched) setMode("hearth"); }, 1700);
-    }, { threshold: 0.5 }).observe($(".gpus", panel));
   }
 
   /* ---------- Install tabs ---------- */

@@ -19,7 +19,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from hearth.common import config
+from hearth.common import config, pricing
 
 STATIC = Path(__file__).parent / "static"
 BENCH_RESULTS = Path(__file__).resolve().parents[2] / "bench" / "results"
@@ -29,8 +29,8 @@ TIMEOUT = httpx.Timeout(1.8, connect=0.8)
 SOURCES: dict[str, tuple[str, str]] = {
     "health": ("api", "/health"),
     "ledger": ("api", "/v1/ledger"),
-    "tasks": ("api", "/v1/tasks?limit=200"),
-    "gateway_calls": ("api", "/v1/gateway_calls?limit=200"),
+    "tasks": ("api", "/v1/tasks?limit=1000"),
+    "gateway_calls": ("api", "/v1/gateway_calls?limit=1000"),
     "adapters": ("api", "/v1/adapters"),
     "bench": ("api", "/v1/bench"),
     "gpus": ("engine", "/v1/gpus"),
@@ -47,10 +47,22 @@ def _base(which: str) -> str:
     return (config.API_URL if which == "api" else config.ENGINE_URL).rstrip("/")
 
 
-async def fetch_source(client: httpx.AsyncClient, name: str) -> dict:
+RANGES = ("today", "1h", "all")
+
+
+def range_since(rng: str, now: float | None = None) -> float:
+    now = now or time.time()
+    if rng == "1h":
+        return now - 3600
+    if rng == "all":
+        return 0.0
+    return _start_of_today()
+
+
+async def fetch_source(client: httpx.AsyncClient, name: str, params: dict | None = None) -> dict:
     which, path = SOURCES[name]
     try:
-        r = await client.get(_base(which) + path)
+        r = await client.get(_base(which) + path, params=params)
         if r.status_code >= 400:
             return {"ok": False, "error": f"HTTP {r.status_code}", "data": None}
         return {"ok": True, "data": r.json()}
@@ -58,9 +70,11 @@ async def fetch_source(client: httpx.AsyncClient, name: str) -> dict:
         return {"ok": False, "error": type(e).__name__, "data": None}
 
 
-async def fetch_all() -> dict[str, dict]:
+async def fetch_all(since: float | None = None) -> dict[str, dict]:
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-        results = await asyncio.gather(*(fetch_source(client, n) for n in SOURCES))
+        results = await asyncio.gather(*(
+            fetch_source(client, n, {"since": since} if (n == "ledger" and since is not None) else None)
+            for n in SOURCES))
     return dict(zip(SOURCES, results))
 
 
@@ -130,6 +144,7 @@ def build_feed(tasks: list[dict], calls: list[dict], limit: int = 30) -> list[di
             "tokens_saved": int(_num(t.get("est_frontier_tokens_saved"))),
             "usd_saved": _num(t.get("est_usd_saved")),
             "latency_ms": t.get("latency_ms"),
+            "model": t.get("model") or "helper",
             "error": bool(t.get("error")),
         })
     for c in calls:
@@ -143,6 +158,8 @@ def build_feed(tasks: list[dict], calls: list[dict], limit: int = 30) -> list[di
             "tokens_saved": gateway_tokens_saved(c),
             "usd_saved": _num(c.get("est_usd_saved")),
             "latency_ms": c.get("latency_ms"),
+            "model": (config.adapter_lora_name(c.get("kind") or "") if c.get("route") == "local" and c.get("kind")
+                      else c.get("model") or ""),
             "error": False,
         })
     feed.sort(key=lambda r: r["ts"], reverse=True)
@@ -192,8 +209,9 @@ def _breakdown_from_rows(tasks: list[dict], calls: list[dict], field: str, since
     return out
 
 
-def build_hero(ledger: dict | None, tasks: list[dict], calls: list[dict]) -> dict:
-    since = _num((ledger or {}).get("since_ts"), _start_of_today()) if ledger else _start_of_today()
+def build_hero(ledger: dict | None, tasks: list[dict], calls: list[dict], since: float | None = None) -> dict:
+    default = _start_of_today() if since is None else since
+    since = _num((ledger or {}).get("since_ts"), default) if ledger else default
     today_calls = [c for c in calls if _num(c.get("ts")) >= since]
     local_tokens = sum(gateway_tokens_saved(c) for c in today_calls)
     if ledger:
@@ -219,8 +237,8 @@ def build_hero(ledger: dict | None, tasks: list[dict], calls: list[dict]) -> dic
         n_local = sum(1 for c in today_calls if c.get("route") == "local")
         n_fallback = sum(1 for c in today_calls if c.get("route") == "fallback")
         gpu_s = sum(_num(t.get("gpu_seconds")) for t in today_tasks)
-        gpu_usd = 0.0
-        net = d_usd + r_usd
+        gpu_usd = pricing.gpu_cost(gpu_s)
+        net = d_usd + r_usd - gpu_usd
     return {
         "since_ts": since,
         "net_usd": net or 0.0,
@@ -254,17 +272,59 @@ def build_kinds(ledger: dict | None, tasks: list[dict], calls: list[dict], since
 _PROGRESS = re.compile(r"(\d+)\s*/\s*(\d+)")
 
 
+def _progress_dict(job: dict) -> dict:
+    """The engine's `progress` is {step, total_steps, loss, eta_s} (or null); older/other shapes are tolerated."""
+    p = job.get("progress")
+    return p if isinstance(p, dict) else {}
+
+
+def _opt_num(v: Any) -> float | None:
+    if v is None or isinstance(v, bool):
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def parse_progress(job: dict) -> float | None:
-    for key in ("progress",):
-        if job.get(key) is not None:
-            p = _num(job[key])
-            return max(0.0, min(1.0, p / 100 if p > 1 else p))
+    """0..1. Prefers the engine's progress_frac, then progress.step/total_steps, then a bare number, then
+    "step N/M" in the message text."""
+    frac = _opt_num(job.get("progress_frac"))
+    if frac is not None:
+        return max(0.0, min(1.0, frac))
+    prog = _progress_dict(job)
+    step, total = _opt_num(prog.get("step")), _opt_num(prog.get("total_steps"))
+    if step is not None and total:
+        return max(0.0, min(1.0, step / total))
+    bare = _opt_num(job.get("progress"))
+    if bare is not None:
+        return max(0.0, min(1.0, bare / 100 if bare > 1 else bare))
     m = _PROGRESS.search(str(job.get("message") or ""))
     if m and int(m.group(2)) > 0:
         return max(0.0, min(1.0, int(m.group(1)) / int(m.group(2))))
     if job.get("status") == "done":
         return 1.0
     return None
+
+
+_LOSS = re.compile(r"loss\s*[:=]?\s*([0-9]*\.?[0-9]+)", re.I)
+_SIM = re.compile(r"demo-foreign|simulat", re.I)
+
+
+def parse_step_loss(job: dict) -> tuple[int | None, int | None, float | None]:
+    prog = _progress_dict(job)
+    step, total, loss = _opt_num(prog.get("step")), _opt_num(prog.get("total_steps")), _opt_num(prog.get("loss"))
+    msg = str(job.get("message") or "")
+    if step is None or total is None:
+        m = _PROGRESS.search(msg)
+        if m:
+            step = int(m.group(1)) if step is None else step
+            total = int(m.group(2)) if total is None else total
+    if loss is None:
+        m = _LOSS.search(msg)
+        loss = float(m.group(1)) if m else None
+    return (int(step) if step is not None else None, int(total) if total is not None else None, loss)
 
 
 def pick_job(jobs: list[dict]) -> dict | None:
@@ -276,6 +336,8 @@ def pick_job(jobs: list[dict]) -> dict | None:
     now = time.time()
     started = _num(job.get("started"), 0) or None
     ended = _num(job.get("ended"), 0) or None
+    step, total, loss = parse_step_loss(job)
+    prog = _progress_dict(job)
     return {
         "id": job.get("id"),
         "kind": job.get("kind") or "job",
@@ -284,40 +346,70 @@ def pick_job(jobs: list[dict]) -> dict | None:
         "status": job.get("status") or "unknown",
         "message": job.get("message") or "",
         "progress": parse_progress(job),
+        "step": step,
+        "total_steps": total,
+        "loss": loss,
+        "eta_s": _opt_num(prog.get("eta_s")),
+        "trainer_state": job.get("trainer_state"),
+        "stopping": bool(job.get("stopping")),
+        "gpu_idle_for_s": _opt_num(job.get("gpu_idle_for_s")),
+        "simulated": job.get("status") == "yielded" and bool(_SIM.search(str(job.get("message") or ""))),
         "elapsed_s": ((ended or now) - started) if started else None,
         "gpu_seconds": _num(job.get("gpu_seconds")),
         "active": job in active,
     }
 
 
+def _labels(v: Any) -> list[str]:
+    return [str(x) for x in v] if isinstance(v, list) else []
+
+
 def build_gpus(gpus: list[dict] | None, jobs: list[dict]) -> list[dict]:
-    active = {}
+    jobs_on: dict[int, dict] = {}
     for j in jobs:
         if j.get("gpu") is not None and j.get("status") in ("running", "yielded"):
-            active[int(j["gpu"])] = j.get("status")
+            jobs_on[int(j["gpu"])] = j
     by_idx = {int(g.get("idx", g.get("index", -1))): g for g in (gpus or [])}
+    train_gpu = next((i for i, g in by_idx.items() if g.get("train_gpu") is True), config.TRAIN_GPU)
+    serve_gpu = config.SERVE_GPU if config.SERVE_GPU != train_gpu else None
     count = max(N_GPUS, (max(by_idx) + 1) if by_idx else 0)
     out = []
     for i in range(count):
         g = by_idx.get(i)
         ours = i in config.ALLOWED_GPUS if g is None else bool(g.get("allowed", i in config.ALLOWED_GPUS))
-        if i == config.SERVE_GPU:
+        job = jobs_on.get(i)
+        demo_foreign = bool(g and g.get("demo_foreign"))
+        simulated = False
+        if i == serve_gpu:
             role = "serving"
-        elif i == config.TRAIN_GPU:
-            role = {"running": "training", "yielded": "yielded"}.get(active.get(i, ""), "idle")
+        elif i == train_gpu:
+            role = "idle"
+            if job and job.get("status") == "running":
+                role = "yielded" if job.get("stopping") else "training"
+            if (job and job.get("status") == "yielded") or demo_foreign:
+                role = "yielded"
+            if role == "yielded":
+                simulated = demo_foreign or bool(job and _SIM.search(str(job.get("message") or "")))
         else:
             role = "not ours"
+        base = {"idx": i, "ours": ours, "role": role, "simulated": simulated, "train_gpu": i == train_gpu}
         if g is None:
-            out.append({"idx": i, "online": False, "ours": ours, "role": role, "util": None, "mem_used_mb": None,
-                        "mem_total_mb": None, "foreign_procs": 0, "hearth_procs": 0})
+            out.append(base | {"online": False, "stale": False, "util": None, "mem_used_mb": None,
+                               "mem_total_mb": None, "foreign_procs": 0, "hearth_procs": 0, "foreign": [],
+                               "busy_reason": None, "idle_for_s": None})
             continue
-        out.append({
-            "idx": i, "online": True, "ours": ours, "role": role,
+        foreign = _labels(g.get("foreign"))
+        out.append(base | {
+            "online": True,
+            "stale": bool(g.get("stale")),
             "util": int(_num(g.get("util"))),
             "mem_used_mb": int(_num(g.get("mem_used_mb"))),
             "mem_total_mb": int(_num(g.get("mem_total_mb"))) or None,
-            "foreign_procs": int(_num(g.get("foreign_procs"))),
-            "hearth_procs": int(_num(g.get("hearth_procs"))),
+            "foreign_procs": int(_num(g.get("foreign_procs"), len(foreign))),
+            "hearth_procs": int(_num(g.get("hearth_procs"), len(_labels(g.get("hearth"))))),
+            "foreign": foreign,
+            "busy_reason": g.get("busy_reason"),
+            "idle_for_s": _opt_num(g.get("idle_for_s")),
         })
     return out
 
@@ -387,9 +479,182 @@ def build_bench(rows: list[dict]) -> dict | None:
                 return None
             return 1 - h[key] / b[key]
 
+        per_task = []
+        for task in sorted({r["task"] for r in arows}):
+            cell: dict = {"task": task}
+            for mode in ("baseline", "hearth"):
+                trs = [r for r in arows if r["task"] == task and r["mode"] == mode]
+                cell[mode] = None if not trs else {
+                    "tokens": int(sum(_tokens(r) for r in trs) / len(trs)),
+                    "usd": sum(_num(r.get("usd")) for r in trs) / len(trs),
+                    "wall_s": sum(_num(r.get("wall_s")) for r in trs) / len(trs),
+                    "success": sum(1 for r in trs if r.get("success") in (1, True)), "n": len(trs),
+                    "delegations": None if any(r.get("delegations") is None for r in trs)
+                    else sum(int(_num(r.get("delegations"))) for r in trs),
+                }
+            bb, hh = cell["baseline"], cell["hearth"]
+            cell["usd_reduction"] = (1 - hh["usd"] / bb["usd"]) if bb and hh and bb["usd"] else None
+            cell["token_reduction"] = (1 - hh["tokens"] / bb["tokens"]) if bb and hh and bb["tokens"] else None
+            per_task.append(cell)
         agents.append({"agent": agent, "label": AGENT_LABEL.get(agent, agent), "baseline": b, "hearth": h,
-                       "usd_reduction": pct("usd"), "token_reduction": pct("tokens"), "tasks": len(tasks_both)})
+                       "usd_reduction": pct("usd"), "token_reduction": pct("tokens"), "tasks": len(tasks_both),
+                       "per_task": per_task})
     return {"group": group, "ts": latest[group], "agents": agents}
+
+
+# ---------------------------------------------------------------- time series + KPIs
+
+def _bucketing(since: float, now: float, tasks: list[dict], calls: list[dict], n: int) -> tuple[float, float]:
+    stamps = [_num(r.get("ts")) for r in tasks + calls if _num(r.get("ts")) >= max(since, 1)]
+    if since <= 0:  # "all": start at the oldest row we hold
+        start = min(stamps) if stamps else now - 3600
+    elif now - since > 2 * 3600 and stamps:
+        # "today": start at the hour of the first activity, so a quiet morning doesn't squash the chart
+        first = min(stamps)
+        start = max(since, min(first - first % 3600, now - 3600))
+    else:
+        start = since
+    start = min(start, now - 60)
+    return start, (now - start) / n
+
+
+def build_series(tasks: list[dict], calls: list[dict], since: float, now: float | None = None, n: int = 36) -> dict:
+    """Per-bucket activity between `since` and now: savings split delegate vs replace, plus counts."""
+    now = now or time.time()
+    start, width = _bucketing(since, now, tasks, calls, n)
+    keys = ("delegate_usd", "replace_usd", "delegate_tokens", "replace_tokens", "tasks", "local", "fallback",
+            "calls", "gpu_s")
+    out: dict = {k: [0.0] * n for k in keys}
+    out["t"] = [start + i * width for i in range(n)]
+    out["width_s"] = width
+
+    def idx(ts: float) -> int | None:
+        if ts < start or ts > now + 5:
+            return None
+        return min(n - 1, int((ts - start) / width))
+
+    for t in tasks:
+        i = idx(_num(t.get("ts")))
+        if i is None or t.get("error"):
+            continue
+        out["delegate_usd"][i] += _num(t.get("est_usd_saved"))
+        out["delegate_tokens"][i] += _num(t.get("est_frontier_tokens_saved"))
+        out["tasks"][i] += 1
+        out["gpu_s"][i] += _num(t.get("gpu_seconds"))
+    for c in calls:
+        i = idx(_num(c.get("ts")))
+        if i is None:
+            continue
+        out["calls"][i] += 1
+        if c.get("route") == "local":
+            out["replace_usd"][i] += _num(c.get("est_usd_saved"))
+            out["replace_tokens"][i] += gateway_tokens_saved(c)
+            out["local"][i] += 1
+            out["gpu_s"][i] += _num(c.get("latency_ms")) / 1000
+        elif c.get("route") == "fallback":
+            out["fallback"][i] += 1
+    oldest = min([_num(r.get("ts")) for r in tasks + calls] or [now])
+    out["truncated"] = bool(tasks or calls) and oldest > start + width and (len(tasks) >= 1000 or len(calls) >= 1000)
+    return out
+
+
+def _window(tasks: list[dict], calls: list[dict], since: float) -> dict:
+    t = [r for r in tasks if _num(r.get("ts")) >= since and not r.get("error")]
+    c = [r for r in calls if _num(r.get("ts")) >= since]
+    local = [r for r in c if r.get("route") == "local"]
+    usd = sum(_num(r.get("est_usd_saved")) for r in t) + sum(_num(r.get("est_usd_saved")) for r in local)
+    gpu_s = sum(_num(r.get("gpu_seconds")) for r in t) + sum(_num(r.get("latency_ms")) / 1000 for r in local)
+    return {
+        "usd": usd - pricing.gpu_cost(gpu_s),
+        "tokens": sum(_num(r.get("est_frontier_tokens_saved")) for r in t) + sum(gateway_tokens_saved(r) for r in local),
+        "tasks": len(t),
+        "local": len(local),
+        "fallback": sum(1 for r in c if r.get("route") == "fallback"),
+        "gpu_s": gpu_s,
+    }
+
+
+def build_kpis(hero: dict, series: dict, tasks: list[dict], calls: list[dict], rng: str,
+               now: float | None = None) -> dict:
+    now = now or time.time()
+    win_s = 600 if rng == "1h" else 3600
+    w = _window(tasks, calls, now - win_s)
+    net = [d + r for d, r in zip(series["delegate_usd"], series["replace_usd"])]
+    tok = [d + r for d, r in zip(series["delegate_tokens"], series["replace_tokens"])]
+    return {
+        "window_label": "last 10m" if win_s == 600 else "last 1h",
+        "net_usd": {"value": hero["net_usd"], "delta": w["usd"], "spark": net},
+        "tokens": {"value": hero["tokens_saved"], "delta": w["tokens"], "spark": tok},
+        "tasks": {"value": hero["delegate"]["n"], "delta": w["tasks"], "spark": series["tasks"]},
+        "local": {"value": hero["replace"]["n_local"], "fallback": hero["replace"]["n_fallback"],
+                  "calls": hero["replace"]["n_calls"], "delta": w["local"], "delta_fallback": w["fallback"],
+                  "spark": series["local"]},
+        "gpu_s": {"value": hero["gpu_seconds"], "usd": hero["gpu_usd"], "delta": w["gpu_s"], "spark": series["gpu_s"]},
+    }
+
+
+def build_task_rows(tasks: list[dict], since: float, limit: int = 500) -> list[dict]:
+    out = []
+    for t in sorted(tasks, key=lambda r: _num(r.get("ts")), reverse=True):
+        if _num(t.get("ts")) < since:
+            continue
+        agent = agent_key(t.get("client"))
+        out.append({
+            "id": t.get("id"), "ts": _num(t.get("ts")), "agent": agent,
+            "agent_label": AGENT_LABEL.get(agent, agent.title()), "kind": t.get("kind") or "other",
+            "model": t.get("model") or "", "specialist": bool(t.get("adapter_id")) or str(t.get("model") or "").startswith("spec-"),
+            "content_tokens": int(_num(t.get("content_tokens"))),
+            "tokens_saved": int(_num(t.get("est_frontier_tokens_saved"))), "usd_saved": _num(t.get("est_usd_saved")),
+            "latency_ms": t.get("latency_ms"), "feedback_ok": t.get("feedback_ok"),
+            "instruction": str(t.get("instruction") or "")[:160], "error": bool(t.get("error")),
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
+def build_call_rows(calls: list[dict], since: float, limit: int = 500) -> list[dict]:
+    out = []
+    for c in sorted(calls, key=lambda r: _num(r.get("ts")), reverse=True):
+        if _num(c.get("ts")) < since:
+            continue
+        agent = agent_key(c.get("client"))
+        out.append({
+            "id": c.get("id"), "ts": _num(c.get("ts")), "agent": agent,
+            "agent_label": AGENT_LABEL.get(agent, agent.title()), "model": c.get("model") or "",
+            "kind": c.get("kind") or "chat", "route": c.get("route") or "passthrough",
+            "input_tokens": int(_num(c.get("input_tokens"))), "output_tokens": int(_num(c.get("output_tokens"))),
+            "cache_read_tokens": int(_num(c.get("cache_read_tokens"))), "usd": _num(c.get("usd")),
+            "usd_saved": _num(c.get("est_usd_saved")), "latency_ms": c.get("latency_ms"), "status": c.get("status"),
+            "specialist": bool(c.get("adapter_id")),
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
+def build_jobs(jobs: list[dict], limit: int = 30) -> list[dict]:
+    out = []
+    for j in sorted(jobs, key=lambda r: _num(r.get("started"), 0), reverse=True)[:limit]:
+        v = pick_job([j])
+        v["active"] = j.get("status") in ("running", "yielded", "queued")
+        v["ended"] = _opt_num(j.get("ended"))
+        v["started"] = _opt_num(j.get("started"))
+        out.append(v)
+    return out
+
+
+def build_health(raw: dict[str, dict]) -> dict:
+    h = (raw.get("health") or {})
+    data = h.get("data") if h.get("ok") else None
+    helper = None
+    if isinstance(data, dict):
+        v = data.get("vllm")
+        helper = (v == "up") if isinstance(v, str) else (bool(v) if v is not None else None)
+    api = any((raw.get(n) or {}).get("ok") for n in ("health", "ledger", "tasks", "gateway_calls", "adapters"))
+    engine = any((raw.get(n) or {}).get("ok") for n in ("gpus", "jobs"))
+    return {"api": api, "engine": engine, "helper": helper,
+            "models": data.get("models") if isinstance(data, dict) else None}
 
 
 def local_bench_rows() -> list[dict]:
@@ -406,19 +671,28 @@ def local_bench_rows() -> list[dict]:
     return []
 
 
-def normalize(raw: dict[str, dict], bench_fallback: list[dict] | None = None) -> dict:
+VIEWS = ("overview", "delegations", "gateway", "specialists", "gpus", "bench")
+
+
+def normalize(raw: dict[str, dict], bench_fallback: list[dict] | None = None, rng: str = "today",
+              view: str = "overview", now: float | None = None) -> dict:
     def data(name: str):
         src = raw.get(name) or {}
         return src.get("data") if src.get("ok") else None
 
-    api_ok = any((raw.get(n) or {}).get("ok") for n in ("health", "ledger", "tasks", "gateway_calls", "adapters"))
-    engine_ok = any((raw.get(n) or {}).get("ok") for n in ("gpus", "jobs"))
+    now = now or time.time()
+    rng = rng if rng in RANGES else "today"
+    health = build_health(raw)
+    api_ok, engine_ok = health["api"], health["engine"]
     ledger = data("ledger") if isinstance(data("ledger"), dict) else None
     tasks = _rows(data("tasks"))
     calls = [c for c in _rows(data("gateway_calls")) if not str(c.get("rj") or "").startswith(SHADOW_PREFIX)]
     jobs = _rows(data("jobs"))
     gpus_raw = data("gpus")
-    hero = build_hero(ledger, tasks, calls)
+    since = range_since(rng, now)
+    hero = build_hero(ledger, tasks, calls, since)
+    series = build_series(tasks, calls, hero["since_ts"] if rng != "all" else 0.0, now)
+    gpus = build_gpus(_rows(gpus_raw) if gpus_raw is not None else None, jobs)
     bench_rows = _rows(data("bench"))
     bench_source = "api"
     if not bench_rows and bench_fallback:
@@ -426,19 +700,32 @@ def normalize(raw: dict[str, dict], bench_fallback: list[dict] | None = None) ->
     bench = build_bench(bench_rows)
     if bench:
         bench["source"] = bench_source
-    return {
-        "ts": time.time(),
+    out = {
+        "ts": now,
+        "range": rng,
+        "view": view,
         "online": {"api": api_ok, "engine": engine_ok},
+        "health": health,
         "hero": hero,
-        "gpus": build_gpus(_rows(gpus_raw) if gpus_raw is not None else None, jobs),
+        "series": series,
+        "kpis": build_kpis(hero, series, tasks, calls, rng, now),
+        "gpus": gpus,
         "agents": build_agents(ledger, tasks, calls, hero["since_ts"]),
         "kinds": build_kinds(ledger, tasks, calls, hero["since_ts"]),
         "adapters": build_adapters(_rows(data("adapters"))),
         "job": pick_job(jobs),
-        "feed": build_feed(tasks, calls),
+        "feed": build_feed(tasks, calls, limit=40),
         "bench": bench,
-        "config": {"serve_gpu": config.SERVE_GPU, "train_gpu": config.TRAIN_GPU},
+        "config": {"serve_gpu": config.SERVE_GPU,
+                   "train_gpu": next((g["idx"] for g in gpus if g["train_gpu"]), config.TRAIN_GPU)},
     }
+    if view == "delegations":
+        out["tasks"] = build_task_rows(tasks, hero["since_ts"])
+    if view == "gateway":
+        out["calls"] = build_call_rows(calls, hero["since_ts"])
+    if view in ("specialists", "gpus"):
+        out["jobs"] = build_jobs(jobs)
+    return out
 
 
 # ---------------------------------------------------------------- app
@@ -447,10 +734,12 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Hearth dashboard", docs_url=None, redoc_url=None)
 
     @app.get("/api/state")
-    async def state() -> JSONResponse:
-        raw = await fetch_all()
+    async def state(range: str = "today", view: str = "overview") -> JSONResponse:  # noqa: A002
+        rng = range if range in RANGES else "today"
+        raw = await fetch_all(range_since(rng))
         fallback = None if (raw["bench"].get("ok") and _rows(raw["bench"]["data"])) else local_bench_rows()
-        return JSONResponse(normalize(raw, fallback), headers={"Cache-Control": "no-store"})
+        return JSONResponse(normalize(raw, fallback, rng, view if view in VIEWS else "overview"),
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/api/raw/{name}")
     async def raw_source(name: str) -> JSONResponse:
