@@ -123,3 +123,18 @@ def test_pipeline_yield_exits_75_and_resumes_same_adapter(env, monkeypatch):
 def test_skip_data_requires_dataset(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "empty")
     assert P.main(["--kind", "commit_msg", "--skip-data"]) == 2
+
+
+def test_pipeline_no_exam_registers_candidate(env, monkeypatch, tmp_path):
+    tmp, dbp = env
+    ds = tmp / "data" / "datasets" / "component"
+    ds.mkdir(parents=True)
+    for f in ("train.jsonl", "test.jsonl"):
+        (ds / f).write_text('{"messages": [], "meta": {}}\n')
+    (ds / "stats.json").write_text(json.dumps({"n_train": 640, "n_test": 60}))
+    monkeypatch.setattr(P, "run_lora", fake_lora_ok)
+    monkeypatch.setattr(exam_mod, "run_exam", lambda *a, **k: pytest.fail("--no-exam must not examine"))
+    assert P.main(["--kind", "component", "--skip-data", "--new", "--no-exam"]) == 0
+    row = db.connect(dbp).execute("SELECT * FROM adapters").fetchone()
+    assert row["kind"] == "component" and row["status"] == "candidate" and row["n_test"] == 60
+    assert row["path"].endswith("/final")

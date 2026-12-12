@@ -43,7 +43,10 @@ class Registry:
             if r.status_code < 400:
                 self.via = "api"
                 return "api"
-            if 400 <= r.status_code < 500 and r.status_code not in (404, 405):
+            if r.status_code == 422 and '"kind"' in r.text:
+                # API process predates this kind (its Kind enum is stale until restarted): the DB is the truth.
+                _say("API doesn't know this kind yet (restart it to pick up schema changes); writing to DB")
+            elif 400 <= r.status_code < 500 and r.status_code not in (404, 405):
                 raise RuntimeError(f"API rejected adapter: {r.status_code} {r.text[:300]}")
             _say(f"API returned {r.status_code}; falling back to DB")
         except httpx.HTTPError as e:

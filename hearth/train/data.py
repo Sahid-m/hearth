@@ -459,13 +459,19 @@ def build(kind: Kind, n: int, out_dir: Path | None = None, repos_dir: Path | Non
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=[str(Kind.commit_msg), str(Kind.summarize)])
-    ap.add_argument("--n", type=int, default=None, help="target examples (default 600 commit_msg, 400 summarize)")
+    ap.add_argument("kind", choices=[str(Kind.commit_msg), str(Kind.summarize), str(Kind.component)])
+    ap.add_argument("--n", type=int, default=None,
+                    help="target examples (default 600 commit_msg, 400 summarize, 700 component)")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--seed", type=int, default=SEED)
     a = ap.parse_args(argv)
-    n = a.n or (600 if a.kind == "commit_msg" else 400)
-    stats = build(Kind(a.kind), n, out_dir=a.out, seed=a.seed)
+    n = a.n or {"commit_msg": 600, "summarize": 400, "component": 700}[a.kind]
+    if a.kind == "component":
+        from hearth.train import component_data
+
+        stats = component_data.build(n, out_dir=a.out, seed=a.seed)
+    else:
+        stats = build(Kind(a.kind), n, out_dir=a.out, seed=a.seed)
     print(json.dumps(stats, indent=2))
     return 0
 

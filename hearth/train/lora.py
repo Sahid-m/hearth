@@ -216,11 +216,14 @@ def parse_args(argv=None):
     ap.add_argument("--save-steps", type=int, default=50)
     ap.add_argument("--max-steps", type=int, default=-1, help="debug/smoke only")
     ap.add_argument("--rank", type=int, default=16)
+    ap.add_argument("--no-grad-ckpt", action="store_true",
+                    help="disable gradient checkpointing (~1/3 less compute, much more activation memory)")
     return ap.parse_args(argv)
 
 
 def main(argv=None) -> int:
     a = parse_args(argv)
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # before torch touches CUDA
     out = a.out.expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     data_dir = (a.data or (config.DATA_DIR / "datasets" / a.kind)).expanduser().resolve()
@@ -250,7 +253,10 @@ def main(argv=None) -> int:
         print(f"[lora] {len(examples)} examples ({dropped} dropped > {a.max_len} tokens)", file=sys.stderr)
         (out / "train_meta.json").write_text(json.dumps({
             "kind": a.kind, "base": a.base, "data": str(data_dir), "n_train": len(examples), "n_dropped": dropped,
-            "rank": a.rank, "epochs": a.epochs, "lr": a.lr, "effective_batch": a.effective_batch}, indent=2))
+            "rank": a.rank, "epochs": a.epochs, "lr": a.lr, "effective_batch": a.effective_batch, "batch": a.batch,
+            "grad_ckpt": not a.no_grad_ckpt, "max_steps": a.max_steps, "max_len": a.max_len,
+            "n_tokens": sum(len(tok.apply_chat_template(e["prompt"] + e["completion"], tokenize=True))
+                            for e in examples)}, indent=2))
 
         model = AutoModelForCausalLM.from_pretrained(
             a.base, torch_dtype=torch.bfloat16 if cuda else torch.float32, attn_implementation="sdpa")
@@ -267,8 +273,8 @@ def main(argv=None) -> int:
             lr_scheduler_type="cosine",
             warmup_ratio=0.03,
             bf16=cuda,
-            gradient_checkpointing=True,
-            gradient_checkpointing_kwargs={"use_reentrant": False},
+            gradient_checkpointing=not a.no_grad_ckpt,
+            gradient_checkpointing_kwargs={"use_reentrant": False} if not a.no_grad_ckpt else None,
             logging_steps=1,
             save_strategy="steps",
             save_steps=a.save_steps,

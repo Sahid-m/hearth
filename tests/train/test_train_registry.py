@@ -106,3 +106,11 @@ def test_api_5xx_falls_back_but_4xx_validation_raises(tmp_path):
                    http=client(lambda req: httpx.Response(422, text="bad")))
     with pytest.raises(RuntimeError):
         reg.register(info(), None)
+
+
+def test_stale_api_kind_enum_falls_back_to_db(tmp_path):
+    body = {"detail": [{"type": "enum", "loc": ["body", "kind"], "msg": "Input should be 'summarize', ..."}]}
+    reg = Registry(api_url="http://api", db_path=tmp_path / "h.db",
+                   http=client(lambda req: httpx.Response(422, json=body)))
+    assert reg.register(info(), None) == "db"
+    assert db.connect(tmp_path / "h.db").execute("SELECT status FROM adapters").fetchone()[0] == "passed"

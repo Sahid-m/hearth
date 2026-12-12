@@ -103,6 +103,7 @@ def create_app(db_path: str | None = None, vllm_client: httpx.AsyncClient | None
         content = truncate_content(req.content or "")
         messages = prompts.messages_for(kind, req.instruction, content)
         live = store.live_adapters().get(kind.value)
+        max_tokens = max(req.max_tokens, 4096) if kind == Kind.component else req.max_tokens
 
         task_id = db.new_id("t")
         t0 = time.monotonic()
@@ -110,13 +111,13 @@ def create_app(db_path: str | None = None, vllm_client: httpx.AsyncClient | None
         if live:
             model, adapter_id = config.adapter_lora_name(kind.value), live["id"]
             try:
-                result = await vllm.chat(client, model, messages, max_tokens=req.max_tokens)
+                result = await vllm.chat(client, model, messages, max_tokens=max_tokens)
             except vllm.VLLMError as e:
                 log.warning("specialist %s failed, retrying with helper: %s", model, e)
                 model, adapter_id = config.HELPER_MODEL, None
         if result is None:
             try:
-                result = await vllm.chat(client, model, messages, max_tokens=req.max_tokens)
+                result = await vllm.chat(client, model, messages, max_tokens=max_tokens)
             except vllm.VLLMError as e:
                 error = str(e)
         latency_ms = int((time.monotonic() - t0) * 1000)

@@ -21,7 +21,7 @@ from hearth.common import config, db
 from hearth.common.schema import AdapterInfo, AdapterStatus, Kind
 
 EXIT_YIELDED = 75
-DEFAULT_N = {Kind.commit_msg: 600, Kind.summarize: 400}
+DEFAULT_N = {Kind.commit_msg: 600, Kind.summarize: 400, Kind.component: 700}
 
 
 def log(msg: str) -> None:
@@ -91,9 +91,33 @@ def run_lora(kind: Kind, data: Path, run_dir: Path, extra: list[str]) -> int:
             signal.signal(s, h)
 
 
+def register_candidate(kind: Kind, adapter_id: str, run_dir: Path, final: Path, stats: dict, state: "State",
+                       t0: float) -> int:
+    from hearth.train.registry import Registry
+
+    meta = json.loads((run_dir / "train_meta.json").read_text()) if (run_dir / "train_meta.json").exists() else {}
+    st = json.loads((run_dir / "status.json").read_text()) if (run_dir / "status.json").exists() else {}
+    info = AdapterInfo(id=adapter_id, kind=kind, base=meta.get("base", config.BASE_MODEL), path=str(final),
+                       n_train=meta.get("n_train", stats.get("n_train", 0)), n_test=stats.get("n_test", 0),
+                       status=AdapterStatus.candidate)
+    via = Registry().register(info, None)
+    state.data["registered"] = {"status": "candidate", "via": via, "ts": time.time()}
+    state.save()
+    train_s = (st.get("finished") or time.time()) - (st.get("started") or t0)
+    print("\n" + "=" * 64)
+    print(f" Hearth specialist  {kind}  ->  {adapter_id}  (trained, not examined)")
+    print("=" * 64)
+    print(f" adapter   {final}")
+    print(f" train     n={info.n_train}  steps={st.get('step')}/{st.get('total_steps')}  loss={st.get('loss')}  "
+          f"{train_s / 60:.1f} min")
+    print(f" registry  status=candidate via {via}")
+    print("=" * 64)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--kind", required=True, choices=[str(Kind.commit_msg), str(Kind.summarize)])
+    ap.add_argument("--kind", required=True, choices=[str(Kind.commit_msg), str(Kind.summarize), str(Kind.component)])
     ap.add_argument("--n", type=int, default=None, help="dataset size (default 600 commit_msg / 400 summarize)")
     ap.add_argument("--skip-data", action="store_true", help="never build data; require an existing dataset")
     ap.add_argument("--rebuild-data", action="store_true", help="rebuild the dataset even if it exists")
@@ -106,6 +130,8 @@ def main(argv=None) -> int:
                     help="candidate must reach this fraction of the teacher pass rate (default 0.90)")
     ap.add_argument("--promote", action="store_true", help="make the adapter live if it passes the exam")
     ap.add_argument("--reexam", action="store_true", help="rerun the exam even if exam.json exists")
+    ap.add_argument("--no-exam", action="store_true",
+                    help="train only, then register the adapter as a candidate (an external harness examines it)")
     ap.add_argument("--lora-args", default="", help="extra args for hearth.train.lora, e.g. '--batch 4'")
     a = ap.parse_args(argv)
     kind = Kind(a.kind)
@@ -121,10 +147,15 @@ def main(argv=None) -> int:
     elif dataset_ready(data) and not a.rebuild_data:
         log(f"data: exists at {data}")
     else:
-        from hearth.train.data import build
-
         log("data: building")
-        stats = build(kind, a.n or DEFAULT_N[kind])
+        if kind == Kind.component:
+            from hearth.train.component_data import build as build_component
+
+            stats = build_component(a.n or DEFAULT_N[kind])
+        else:
+            from hearth.train.data import build
+
+            stats = build(kind, a.n or DEFAULT_N[kind])
         log(f"data: {stats['n_train']} train / {stats['n_test']} test, teacher {stats['teacher']}")
     stats = json.loads((data / "stats.json").read_text()) if (data / "stats.json").exists() else {}
 
@@ -148,6 +179,9 @@ def main(argv=None) -> int:
             log(f"train: failed (exit {code}); see {run_dir / 'status.json'}")
             return code or 1
         state.mark("lora", final=str(final))
+
+    if a.no_exam:
+        return register_candidate(kind, adapter_id, run_dir, final, stats, state, t0)
 
     # 3. exam
     from hearth.train import exam as exam_mod

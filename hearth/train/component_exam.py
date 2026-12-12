@@ -504,7 +504,8 @@ def load_rows(path: Path, n: int) -> list[dict]:
 
 def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_threshold: float = REL_THRESHOLD,
              gen: Gen | None = None, judge=None, base_model: str = config.HELPER_MODEL,
-             sandbox: Path = SANDBOX, results_root: Path = RESULTS, reuse: Path | None = None) -> dict:
+             sandbox: Path = SANDBOX, results_root: Path = RESULTS, reuse: Path | None = None,
+             teacher_only: bool = False) -> dict:
     """`reuse`: a previous exam_rows.jsonl; its base/candidate answers are re-graded instead of regenerated."""
     t0 = time.time()
     rows = load_rows(test, n)
@@ -519,7 +520,7 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
         from hearth.train.llm import LLM
 
         judge = LLM(config.JUDGE_MODEL, cache_dir=sandbox / ".cache" / "judge")
-    sides = [s for s in SIDES if s != "candidate" or adapter]
+    sides = ["teacher"] if teacher_only else [s for s in SIDES if s != "candidate" or adapter]
     specs = [r["spec"] for r in rows]
     errors: list[str] = []
     timings: dict[str, float] = {}
@@ -546,9 +547,9 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
         return [{"code": (prev.get(r["id"]) or {}).get(side), "ms": None, "finish": "reused"} for r in rows]
 
     with ThreadPoolExecutor(2) as ex:
-        fut_base = None if reuse else ex.submit(generate, gen, base_model, specs)
+        fut_base = None if (reuse or teacher_only) else ex.submit(generate, gen, base_model, specs)
         fut_cand = ex.submit(gen_candidate) if adapter and not reuse else None
-        outs = {"base": fut_base.result() if fut_base else reused("base"),
+        outs = {"base": fut_base.result() if fut_base else (None if teacher_only else reused("base")),
                 "candidate": fut_cand.result() if fut_cand else (reused("candidate") if adapter else None),
                 "teacher": [{"code": r["teacher"], "ms": None, "finish": "stop"} for r in rows]}
     timings["generate_s"] = round(time.time() - t, 1)
@@ -650,9 +651,10 @@ def run_exam(test: Path, adapter: str | None, adapter_id: str, n: int = 60, rel_
         "ratio_to_teacher": g.get("ratio"),
         "candidate": cand, "base": summary.get("base"), "teacher": summary.get("teacher"),
         "pass_rate": cand["pass_rate"] if cand else None,
-        "base_pass_rate": summary["base"]["pass_rate"], "teacher_pass_rate": summary["teacher"]["pass_rate"],
+        "base_pass_rate": (summary.get("base") or {}).get("pass_rate"),
+        "teacher_pass_rate": summary["teacher"]["pass_rate"],
         "latency_p50_ms": {"candidate": cand["latency_p50_ms"] if cand else None,
-                           "base": summary["base"]["latency_p50_ms"]},
+                           "base": (summary.get("base") or {}).get("latency_p50_ms")},
         "error": infra_error, "timings": timings, "examples": examples,
         "judge_usage": judge.stats() if hasattr(judge, "stats") else None,
         "elapsed_s": round(time.time() - t0, 1),
@@ -675,6 +677,56 @@ def _render_failure(render: dict | None) -> str:
     if errs:
         return f"did not render: {errs[0].get('message', '')}"[:300]
     return f"did not render ({render.get('status')})"
+
+
+# ------------------------------------------------------------------------------------------------ verified distillation
+
+CHECK_ORDER = ("static", "compiles", "renders", "a11y_clean", "acceptable")
+
+
+def reject_reason(g: dict) -> str | None:
+    """None if the teacher row passes every check (judge errors reject: data filtering is fail-closed too)."""
+    if g.get("judge_error"):
+        return "judge_error"
+    for k in CHECK_ORDER:
+        if not g["checks"][k]:
+            return k
+    return None
+
+
+def grade_train(train: Path, out: Path, stats_path: Path, adapter_id: str = "train-verify") -> dict:
+    """Teacher-only exam over a training set; writes the rows that pass everything to `out`."""
+    raw = [json.loads(ln) for ln in Path(train).read_text().splitlines() if ln.strip()]
+    r = run_exam(train, None, adapter_id, n=len(raw), teacher_only=True)
+    from collections import Counter
+
+    kept, why, tsc_codes, a11y_rules = [], Counter(), Counter(), Counter()
+    cats_all, cats_kept = Counter(), Counter()
+    for row, ex in zip(raw, r["examples"]):
+        g = ex["teacher"]
+        cat = (row.get("meta") or {}).get("category", "")
+        cats_all[cat] += 1
+        reason = reject_reason(g)
+        if reason is None:
+            kept.append(row)
+            cats_kept[cat] += 1
+            continue
+        why[reason] += 1
+        if reason == "compiles":
+            tsc_codes.update({e.split(" ")[1] for e in g.get("tsc_errors") or []} or {"(not built)"})
+        if reason == "a11y_clean":
+            a11y_rules.update(v["id"] for v in g.get("a11y_violations") or [] if v["impact"] == "critical")
+    out.write_text("".join(json.dumps(x) + "\n" for x in kept))
+    stats = {"source": str(train), "n_in": len(raw), "n_kept": len(kept),
+             "keep_rate": round(len(kept) / max(1, len(raw)), 4),
+             "rejected_by_first_failed_check": dict(why.most_common()),
+             "compile_error_codes": dict(tsc_codes.most_common(15)),
+             "critical_a11y_rules": dict(a11y_rules.most_common()),
+             "teacher_summary": r["teacher"], "timings": r["timings"], "elapsed_s": r["elapsed_s"],
+             "categories_kept": {c: f"{cats_kept[c]}/{n}" for c, n in cats_all.most_common()},
+             "judge_model": r["judge_model"], "error": r.get("error")}
+    stats_path.write_text(json.dumps(stats, indent=2))
+    return stats
 
 
 # ------------------------------------------------------------------------------------------------ register
@@ -933,8 +985,16 @@ def main(argv=None) -> int:
     ap.add_argument("--register", action="store_true")
     ap.add_argument("--reuse", type=Path, default=None,
                     help="re-grade the base/candidate answers of a previous exam_rows.jsonl instead of generating")
+    ap.add_argument("--grade-train", nargs=3, metavar=("TRAIN", "OUT", "STATS"), default=None,
+                    help="teacher-only verification of a training set: keep the rows that pass every check")
     ap.add_argument("--make-samples", type=Path, default=None, help="write teacher-answered sample rows and exit")
     a = ap.parse_args(argv)
+    if a.grade_train:
+        src, out, st = a.grade_train
+        stats = grade_train(Path(src), Path(out), Path(st))
+        print(json.dumps({k: stats[k] for k in ("n_in", "n_kept", "keep_rate", "rejected_by_first_failed_check",
+                                                "elapsed_s", "error")}, indent=2))
+        return 0 if not stats.get("error") else 1
     if a.make_samples:
         make_samples(a.make_samples)
         return 0
@@ -960,7 +1020,10 @@ def main(argv=None) -> int:
         elif r.get("error"):
             _say(f"infrastructure error, not registering: {r['error']}")
         else:
-            _say(f"registered via {register(r, a.n_train)}")
+            try:
+                _say(f"registered via {register(r, a.n_train)}")
+            except Exception as e:  # noqa: BLE001 - the exam result stands; registration can be retried
+                _say(f"registration failed: {e}"[:600])
     return 0 if r["passed"] else 1
 
 
