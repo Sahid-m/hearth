@@ -527,7 +527,7 @@
           <td class="n${c.usd ? "" : " dim"}">${c.usd ? fmt.usd4(c.usd) : "—"}</td><td class="n${c.usd_saved ? "" : " dim"}">${c.usd_saved ? fmt.usd4(c.usd_saved) : "—"}</td><td class="n">${fmt.ms(c.latency_ms)}</td></tr>`).join("")
           : `<tr><td colspan="10">${emptyHtml(apiDown() ? "Waiting for the Hearth API" : "No gateway calls match", apiDown() ? "" : "Point an agent's base URL at the gateway to meter its calls")}</td></tr>`;
       }
-      const mix = [["local", "var(--coal)"], ["fallback", "var(--marigold)"], ["passthrough", "rgb(22 19 15 / .2)"]];
+      const mix = [["local", "var(--coal)"], ["fallback", "var(--marigold)"], ["passthrough", "color-mix(in srgb, var(--coal) 20%, transparent)"]];
       const total = rows.length || 1;
       $("#g-mix").innerHTML = mix.map(([r, c]) => `<i style="flex-grow:${cnt(r)};background:${c}"></i>`).join("");
       $("#g-mix-l").innerHTML = mix.map(([r, c]) => `<span><i class="sw" style="background:${c}"></i>${r} ${fmt.pct(cnt(r) / total)}</span>`).join("");
@@ -651,10 +651,10 @@
       root.innerHTML = `<div class="page"><div class="bench-agents" id="b-agents"></div>
         <div class="grid-2">
           <section class="card"><div class="card-h"><span class="card-t">Frontier $ per task</span>
-            <div class="card-m"><span class="legend"><i class="sw" style="background:rgb(22 19 15 / .3)"></i>Baseline</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
+            <div class="card-m"><span class="legend"><i class="sw" style="background:color-mix(in srgb, var(--coal) 30%, transparent)"></i>Baseline</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
             <div class="bchart" id="b-chart"></div></section>
           <section class="card"><div class="card-h"><span class="card-t">Frontier tokens per task</span>
-            <div class="card-m"><span class="legend"><i class="sw" style="background:rgb(22 19 15 / .3)"></i>Baseline</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
+            <div class="card-m"><span class="legend"><i class="sw" style="background:color-mix(in srgb, var(--coal) 30%, transparent)"></i>Baseline</span><span class="legend"><i class="sw sw-d"></i>With Hearth</span></div></div>
             <div class="bchart" id="b-chart-t"></div></section>
         </div>
         <section class="card"><div class="card-h"><span class="card-t">Before → after, per task</span><span class="card-m" id="b-meta"></span></div>

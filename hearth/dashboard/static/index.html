@@ -10,6 +10,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,0..100&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/app.css">
+  <script>
+    // Theme: ?theme=cobalt (dark) or ?theme=paper; remembered in localStorage. Paper is the default.
+    (function () {
+      var t = null;
+      try { t = new URLSearchParams(location.search).get("theme"); if (t === "cobalt" || t === "paper") localStorage.setItem("hearth-dash-theme", t); else t = localStorage.getItem("hearth-dash-theme"); } catch (e) {}
+      if (t === "cobalt") {
+        document.documentElement.setAttribute("data-theme", "cobalt");
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", "#070d26");
+      }
+    })();
+  </script>
 </head>
 <body>
 <div class="app">

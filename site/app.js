@@ -292,31 +292,20 @@
     document.addEventListener("hearth:theme", function () { [60, 180, 360].forEach(function (ms) { setTimeout(function () { endScene.colors(); lastEndZ = -1; onScroll(); }, ms); }); });
   } else if (endCanvas) endCanvas.style.display = "none";
 
-  /* ---------- Hero variants: A product shot · B one number · C headline only ---------- */
-  var HEROES = ["a", "b", "c"];
+  /* ---------- Hero: shot settles in, then the glass metric (staggered in CSS); count the number up ---------- */
   var shot = $(".shot");
-  var heroB = $(".hero-b");
-  var playB = function () {
-    if (!heroB) return;
-    heroB.classList.remove("played");
-    var n = $("[data-hb-count]", heroB);
-    if (reduce) { heroB.classList.add("played"); n.textContent = "84"; return; }
-    void heroB.offsetWidth; // restart the transition
-    setTimeout(function () { heroB.classList.add("played"); countUp(n, 84, 1800); }, 60);
-  };
-  var setHero = function (v, persist) {
-    if (HEROES.indexOf(v) < 0) v = "a";
-    root.setAttribute("data-hero", v);
-    $$(".herosw button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-hero") === v)); });
-    if (persist) {
-      try { localStorage.setItem("hearth-hero", v); } catch (e) { /* private mode */ }
-      try { var u = new URL(location.href); u.searchParams.set("hero", v); history.replaceState(null, "", u); } catch (e) { /* file:// */ }
+  var heroA = $(".hero-a");
+  if (heroA) {
+    var mCount = $("[data-m-count]", heroA);
+    if (reduce) { heroA.classList.add("in"); }
+    else {
+      mCount.textContent = "0";
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        heroA.classList.add("in");
+        setTimeout(function () { countUp(mCount, 84, 1900); }, 1500);
+      }); });
     }
-    if (v === "b") playB();
-    onScroll();
-  };
-  $$(".herosw button").forEach(function (b) { b.addEventListener("click", function () { setHero(b.getAttribute("data-hero"), true); }); });
-  setHero(root.getAttribute("data-hero"), false);
+  }
 
   /* ---------- Hero trace: replay loop ---------- */
   var trace = $(".trace");

@@ -24,9 +24,6 @@
       var T = ["ember", "cobalt", "graphite", "arctic", "moss", "mono", "violet"], t = null;
       try { t = new URLSearchParams(location.search).get("theme"); if (T.indexOf(t) < 0) t = localStorage.getItem("hearth-theme"); } catch (e) {}
       document.documentElement.setAttribute("data-theme", T.indexOf(t) < 0 ? "cobalt" : t);
-      var V = ["a", "b", "c"], v = null;
-      try { v = new URLSearchParams(location.search).get("hero"); if (V.indexOf(v) < 0) v = localStorage.getItem("hearth-hero"); } catch (e) {}
-      document.documentElement.setAttribute("data-hero", V.indexOf(v) < 0 ? "a" : v);
     })();
     // Hide reveal targets only when JS runs; un-hide everything if app.js hasn't started within 3.5 s.
     document.documentElement.classList.add('js');
@@ -61,33 +58,29 @@
       <div class="hero-shade"></div>
     </div>
 
-    <!-- Hero right side: three variants, switched by the HERO pill or ?hero=a|b|c (default A). -->
-    <div class="hero-alt hero-a">
+    <!-- Hero right side: the live dashboard (cobalt) with a floating glass metric from a measured run -->
+    <div class="hero-a">
       <figure class="shot">
         <div class="shot-tilt">
           <div class="shot-frame">
             <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot-url">127.0.0.1:8080 · Hearth dashboard</span></div>
             <img src="/assets/dashboard-live.jpg" width="2880" height="1800" decoding="async" fetchpriority="high"
-              alt="The Hearth dashboard, captured live: $7.81 net saved today, 2.72M tokens kept out of the frontier, 148 delegated tasks, GPU0 serving and GPU1 training a specialist, and the live activity feed.">
+              alt="The Hearth dashboard, captured live: $12.54 net saved today, 4.39M tokens kept out of the frontier, 229 delegated tasks, GPU1 training a specialist, and the live activity feed.">
           </div>
         </div>
         <div class="shot-glow" aria-hidden="true"></div>
       </figure>
-    </div>
-
-    <div class="hero-alt hero-b" aria-labelledby="hb-title">
-      <p class="label hb-k" id="hb-title">CI log triage · frontier cost per run</p>
-      <p class="hb-big" aria-label="84 percent lower"><span class="hb-minus">−</span><span data-hb-count>84</span><span class="hb-pct">%</span></p>
-      <div class="hb-bars">
-        <div class="hb-row"><span class="label">Before</span><div class="hb-track"><i class="hb-before"></i></div><b>$0.0271</b></div>
-        <div class="hb-row"><span class="label">Hearth</span><div class="hb-track"><i class="hb-after"></i></div><b>$0.0045</b></div>
+      <div class="metric glass metric-float" role="group" aria-label="CI log triage with OpenCode: frontier cost per run down 84 percent, from $0.0271 to $0.0045. Tokens down 88 percent, and 2 of 2 runs still correct.">
+        <p class="label m-k" aria-hidden="true">CI log triage · OpenCode</p>
+        <p class="m-big" aria-hidden="true"><span class="m-minus">−</span><span data-m-count>84</span><span class="m-pct">%</span></p>
+        <p class="m-sub" aria-hidden="true">frontier cost per run</p>
+        <div class="m-bars" aria-hidden="true">
+          <div class="m-row"><span class="label">Before</span><div class="m-track"><i class="m-before"></i></div><b>$0.0271</b></div>
+          <div class="m-row"><span class="label">Hearth</span><div class="m-track"><i class="m-after"></i></div><b>$0.0045</b></div>
+        </div>
+        <p class="m-foot" aria-hidden="true"><b>−88%</b> tokens · <b>2/2</b> correct</p>
       </div>
-      <ul class="hb-meta"><li><b>−88%</b> tokens</li><li><b>2/2</b> still correct</li></ul>
-      <p class="label hb-cap">OpenCode · gpt-5.4-mini · measured, 2 runs</p>
-    </div>
-
-    <div class="hero-alt hero-c">
-      <p class="label hc-cap"><span class="hc-dot" aria-hidden="true"></span>8 × A6000 · GPU0 serving · GPU1 training</p>
+      <p class="status-chip glass"><span class="sc-dot" aria-hidden="true"></span><b>GPU1</b><span>training a specialist</span></p>
     </div>
 
     <div class="shell hero-copy">
@@ -579,14 +572,8 @@ command = "hearth-mcp"
   </section>
 </main>
 
-<!-- Preview dock: hero variant + colour theme. Both persist (localStorage) and are shareable (?hero=, ?theme=). -->
+<!-- Preview dock: colour theme (persists in localStorage, shareable with ?theme=). -->
 <div class="dock">
-<div class="herosw" role="group" aria-label="Hero variant">
-  <span class="label herosw-k" aria-hidden="true">Hero</span>
-  <button type="button" data-hero="a" aria-pressed="true" title="A · Product shot"><span aria-hidden="true">A</span><span class="sr-only">A, product shot</span></button>
-  <button type="button" data-hero="b" aria-pressed="false" title="B · One number"><span aria-hidden="true">B</span><span class="sr-only">B, one number</span></button>
-  <button type="button" data-hero="c" aria-pressed="false" title="C · Nothing"><span aria-hidden="true">C</span><span class="sr-only">C, headline only</span></button>
-</div>
 <div class="tp" data-open="false">
   <div class="tp-panel" id="tp-panel" hidden>
     <p class="label tp-title" id="tp-title">Colour theme</p>
