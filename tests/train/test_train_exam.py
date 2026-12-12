@@ -9,7 +9,7 @@ from hearth.train.data import write_jsonl
 
 from .conftest import FakeLLM
 
-GOOD = "feat(core): add retry helper\n\n- wrap calls in exponential backoff"
+GOOD = "feat(core): add retry helper with exponential backoff"
 
 
 def test_parse_verdict_strict():
@@ -147,7 +147,7 @@ def test_run_exam_relative_pass_same_rows_same_reference(exam_env):
     assert "= 100.0% of teacher" in E.headline(saved)
 
 
-TEACHER = "feat(core): add retry helper with backoff"
+TEACHER = "feat(core): wrap calls in a retry helper"
 
 
 def test_run_exam_teacher_sets_the_bar(exam_env):

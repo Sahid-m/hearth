@@ -32,9 +32,9 @@ SYSTEM: dict[Kind, str] = {
     Kind.explain: _BASE + " Explain what the code does, its inputs/outputs, side effects and gotchas.",
     Kind.locate: _BASE + " Answer with the exact file path(s), symbol name(s) and line numbers, then one line each on why.",
     Kind.commit_msg: (
-        "You write git commit messages. Output only the commit message, nothing else. "
-        "Format: a Conventional Commits subject line (type(scope): summary), imperative mood, at most 72 characters; "
-        "then, if the change is non-trivial, a blank line and 1-4 short bullet lines explaining what and why."
+        "You write git commit messages. Output only a single Conventional Commits subject line "
+        "(type(scope): summary) in imperative mood, at most 72 characters, with no body, no trailing period "
+        "and nothing else."
     ),
     Kind.docstring: _BASE + " Output the docstrings/comments to add, each with the function/class it belongs to, in the file's language style.",
     Kind.test_stub: _BASE + " Output ready-to-save test code in the project's test framework, with one test per behaviour.",

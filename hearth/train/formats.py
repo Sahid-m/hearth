@@ -42,13 +42,7 @@ def check_commit_msg(text: str) -> tuple[bool, list[str]]:
     if subject.endswith("."):
         problems.append("subject ends with a period")
     if len(lines) > 1:
-        if lines[1].strip():
-            problems.append("no blank line after subject")
-        body = [ln for ln in lines[2:] if ln.strip()]
-        if not body:
-            problems.append("blank line but no body")
-        if len(body) > 8:
-            problems.append(f"body too long ({len(body)} lines)")
+        problems.append("more than one line (house style: a single subject line, no body)")
     return not problems, problems
 
 

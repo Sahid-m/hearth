@@ -7,7 +7,6 @@ from hearth.train.formats import check_commit_msg, check_format, clean_output
     "feat(api): add adapter registry endpoint",
     "fix: handle empty diff",
     "refactor(core)!: drop python 3.8 support",
-    "docs(readme): explain tunnel setup\n\n- list the ports\n- note the GPU rule",
 ])
 def test_good_commit_messages(msg):
     ok, problems = check_commit_msg(msg)
@@ -22,7 +21,8 @@ def test_good_commit_messages(msg):
     ("Add a thing", "Conventional"),
     ("feature: add x", "Conventional"),
     ("feat:add x", "Conventional"),
-    ("feat: add x\n- no blank line", "blank line"),
+    ("feat: add x\n- no blank line", "more than one line"),
+    ("docs(readme): explain tunnel setup\n\n- list the ports", "more than one line"),
     ("feat: add x.", "period"),
     ("```\nfeat: add x\n```", "code fence"),
 ])

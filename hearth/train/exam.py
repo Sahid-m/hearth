@@ -46,13 +46,14 @@ _VERDICT = ('Reply with strict JSON only: {"acceptable": true|false, "score": 1-
 JUDGE_SYSTEM = {
     Kind.commit_msg: (
         "You are a strict senior engineer reviewing a git commit message for a diff. Decide whether a careful "
-        "reviewer would merge this commit message as-is for this diff. Acceptable means: it accurately describes "
-        "the diff (no invented or wrong claims, the main change is not missed), uses a fitting Conventional Commits "
-        "type (type(scope): summary), is in imperative mood, has a subject of at most 72 characters and contains no "
-        "preamble or chatter. You may also be shown the message the original author wrote for this diff: treat it "
-        "only as one example of an acceptable message (useful context for intent). The message under review does "
-        "not need to match it in wording, detail or format; our house style is Conventional Commits even when the "
-        "author's message is not. " + _VERDICT
+        "reviewer would merge this commit message as-is for this diff. The house style is a single Conventional "
+        "Commits subject line (type(scope): summary), no body. Acceptable means: it accurately describes the diff "
+        "(no invented or wrong claims, the main change is not missed), uses a fitting Conventional Commits type, is "
+        "in imperative mood, is at most 72 characters and contains no preamble or chatter. You may also be shown "
+        "the message the original author wrote for this diff: treat it only as one example of an acceptable "
+        "message (useful context for intent). The message under review does not need to match it in wording, "
+        "detail or format; our house style is a single Conventional Commits subject line even when the author's "
+        "message is not. " + _VERDICT
     ),
     Kind.summarize: (
         "You are a strict senior engineer reviewing a summary of a log or document written for a busy coding agent. "

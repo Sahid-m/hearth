@@ -457,6 +457,48 @@ def build(kind: Kind, n: int, out_dir: Path | None = None, repos_dir: Path | Non
     return stats
 
 
+def relabel(kind: Kind, data_dir: Path | None = None, teacher: LLM | None = None) -> dict:
+    """Re-answer an existing dataset under the current SYSTEM[kind] prompt, keeping the same rows and split.
+    Rows whose new label fails the format check are dropped. The previous files are kept as *.prev.jsonl."""
+    from hearth.common.prompts import SYSTEM
+
+    kind = Kind(kind)
+    data_dir = Path(data_dir or (config.DATA_DIR / "datasets" / str(kind)))
+    teacher = teacher or LLM(config.TEACHER_MODEL)
+    system = {"role": "system", "content": SYSTEM[kind]}
+    stats: dict = {"kind": str(kind), "relabelled": True, "ts": time.time()}
+    for split in ("train", "test"):
+        rows = read_jsonl(data_dir / f"{split}.jsonl")
+
+        def one(r):
+            msgs = [system, r["messages"][1]]
+            try:
+                ans = clean_output(teacher.chat(msgs, max_tokens=2500))
+            except Exception as e:  # noqa: BLE001
+                return None, f"teacher error: {type(e).__name__}"
+            ok, problems = check_format(kind, ans)
+            if not ok:
+                return None, "format: " + "; ".join(problems)
+            meta = dict(r["meta"])
+            meta.setdefault("prev_label", r["messages"][2]["content"])
+            return {"messages": msgs + [{"role": "assistant", "content": ans}], "meta": meta}, None
+
+        results = pmap(one, rows, workers=32, label=f"relabel:{split}")
+        kept = [x for x, _ in results if x]
+        drops: dict[str, int] = {}
+        for _, why in results:
+            if why:
+                drops[why[:80]] = drops.get(why[:80], 0) + 1
+        (data_dir / f"{split}.jsonl").replace(data_dir / f"{split}.prev.jsonl")
+        write_jsonl(data_dir / f"{split}.jsonl", kept)
+        stats[f"n_{split}"] = len(kept)
+        stats[f"dropped_{split}"] = drops
+    stats["teacher"] = teacher.stats()
+    old = json.loads((data_dir / "stats.json").read_text()) if (data_dir / "stats.json").exists() else {}
+    (data_dir / "stats.json").write_text(json.dumps(old | stats, indent=2))
+    return stats
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("kind", choices=[str(Kind.commit_msg), str(Kind.summarize), str(Kind.component)])
@@ -464,7 +506,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="target examples (default 600 commit_msg, 400 summarize, 700 component)")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--relabel", action="store_true",
+                    help="keep the existing rows/split, re-answer them under the current system prompt")
     a = ap.parse_args(argv)
+    if a.relabel:
+        print(json.dumps(relabel(Kind(a.kind), a.out), indent=2))
+        return 0
     n = a.n or {"commit_msg": 600, "summarize": 400, "component": 700}[a.kind]
     if a.kind == "component":
         from hearth.train import component_data

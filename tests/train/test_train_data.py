@@ -73,7 +73,7 @@ def _teacher_reply(messages, **kw):
     user = messages[-1]["content"]
     if "pkg/mod5.py" in user:
         return "Here is your commit message: added stuff"  # fails the format check -> dropped
-    return "feat(pkg): add module helpers\n\n- add small helper functions"
+    return "feat(pkg): add module helpers"
 
 
 def test_build_commit_msg_end_to_end(tmp_path, local_repo, monkeypatch):
@@ -130,3 +130,30 @@ def test_logbook_filters(tmp_path):
     conn.close()
     got = {r["sha"] for r in D.logbook_rows(Kind.commit_msg, dbp)}
     assert got == {"a", "b"}
+
+
+def test_relabel_keeps_rows_and_split(tmp_path):
+    from hearth.common.prompts import messages_for
+    rows = {}
+    for split, shas in (("train", ["a", "b", "c"]), ("test", ["d"])):
+        rows[split] = []
+        for sha in shas:
+            m = messages_for(Kind.commit_msg, "Write a commit message for this diff.", f"diff {sha}")
+            m[0]["content"] = "OLD PROMPT"
+            m.append({"role": "assistant", "content": "feat: old\n\n- body"})
+            rows[split].append({"messages": m, "meta": {"repo": "r", "sha": sha, "source": "oss", "human": "h"}})
+        D.write_jsonl(tmp_path / f"{split}.jsonl", rows[split])
+
+    def teacher(messages, **kw):
+        assert messages[0]["content"] == SYSTEM[Kind.commit_msg]
+        return "fix: x\n\nbody" if "diff c" in messages[1]["content"] else "feat(core): new subject"
+
+    stats = D.relabel(Kind.commit_msg, tmp_path, FakeLLM(teacher))
+    train, test = D.read_jsonl(tmp_path / "train.jsonl"), D.read_jsonl(tmp_path / "test.jsonl")
+    assert [r["meta"]["sha"] for r in train] == ["a", "b"] and [r["meta"]["sha"] for r in test] == ["d"]
+    assert stats["n_train"] == 2 and sum(stats["dropped_train"].values()) == 1
+    for r in train + test:
+        assert r["messages"][0]["content"] == SYSTEM[Kind.commit_msg]
+        assert r["messages"][2]["content"] == "feat(core): new subject"
+        assert r["meta"]["prev_label"] == "feat: old\n\n- body"
+    assert (tmp_path / "train.prev.jsonl").exists()
