@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hearth · Helper agents on your own GPUs</title>
   <meta name="description" content="Hearth runs helper agents for Claude Code, Codex and OpenCode on GPUs you already own. The agent sends file paths, the helper reads the files, and the contents never enter the frontier context.">
-  <meta name="theme-color" content="#0d0b09">
+  <meta name="theme-color" content="var(--panel)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hearth · Delegate today. Replace tomorrow.">
   <meta property="og:description" content="Helper agents on your own GPUs for Claude Code, Codex and OpenCode. Your agent sends paths; your GPUs do the reading.">
@@ -19,6 +19,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script>
+    // Theme before first paint: ?theme= wins, then the saved choice, then Ember.
+    (function () {
+      var T = ["ember", "cobalt", "graphite", "arctic", "moss", "mono", "violet"], t = null;
+      try { t = new URLSearchParams(location.search).get("theme"); if (T.indexOf(t) < 0) t = localStorage.getItem("hearth-theme"); } catch (e) {}
+      document.documentElement.setAttribute("data-theme", T.indexOf(t) < 0 ? "ember" : t);
+    })();
     // Hide reveal targets only when JS runs; un-hide everything if app.js hasn't started within 3.5 s.
     document.documentElement.classList.add('js');
     setTimeout(function () { var d = document.documentElement; if (!d.classList.contains('motion-ready')) d.classList.add('motion-fallback'); }, 3500);
@@ -31,7 +37,7 @@
 <header class="site-header">
   <nav class="site-nav" aria-label="Main">
     <a class="logo" href="#top" aria-label="Hearth, top of page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z" fill="var(--chilli)"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z" style="fill:var(--accent)"/></svg>
       <span>Hearth</span>
     </a>
     <div class="nav-links">
@@ -51,26 +57,26 @@
       <canvas class="embers" data-embers></canvas>
       <svg class="rack" data-rack viewBox="0 0 420 700" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <linearGradient id="rk-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b241c"/><stop offset="1" stop-color="#17130f"/></linearGradient>
-          <linearGradient id="rk-vent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a1a0c"/><stop offset=".3" stop-color="#e2412a"/><stop offset=".55" stop-color="#ffb44a"/><stop offset=".8" stop-color="#e2412a"/><stop offset="1" stop-color="#5a1a0c"/></linearGradient>
-          <linearGradient id="rk-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2412a" stop-opacity="0"/><stop offset=".5" stop-color="#ff9a4a" stop-opacity=".55"/><stop offset="1" stop-color="#e2412a" stop-opacity="0"/></linearGradient>
-          <radialGradient id="rk-floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".55"/><stop offset=".45" stop-color="#e2412a" stop-opacity=".22"/><stop offset="1" stop-color="#e2412a" stop-opacity="0"/></radialGradient>
-          <pattern id="rk-slots" width="7" height="30" patternUnits="userSpaceOnUse"><rect x="4" width="3" height="30" fill="#17130f"/></pattern>
+          <linearGradient id="rk-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rack-1)"/><stop offset="1" style="stop-color:var(--rack-2)"/></linearGradient>
+          <linearGradient id="rk-vent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--deep)"/><stop offset=".3" style="stop-color:var(--glow-c)"/><stop offset=".55" style="stop-color:var(--glow-hot)"/><stop offset=".8" style="stop-color:var(--glow-c)"/><stop offset="1" style="stop-color:var(--deep)"/></linearGradient>
+          <linearGradient id="rk-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--glow-c)" stop-opacity="0"/><stop offset=".5" style="stop-color:var(--glow-b)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--glow-c)" stop-opacity="0"/></linearGradient>
+          <radialGradient id="rk-floor" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--glow-b)" stop-opacity=".55"/><stop offset=".45" style="stop-color:var(--glow-c)" stop-opacity=".22"/><stop offset="1" style="stop-color:var(--glow-c)" stop-opacity="0"/></radialGradient>
+          <pattern id="rk-slots" width="7" height="30" patternUnits="userSpaceOnUse"><rect x="4" width="3" height="30" style="fill:var(--rack-2)"/></pattern>
         </defs>
         <ellipse cx="210" cy="676" rx="250" ry="34" fill="url(#rk-floor)"/>
-        <path d="M380 36 L408 58 L408 672 L380 654 Z" fill="#0d0b09" stroke="rgb(255 150 80 / .12)"/><rect x="26" y="30" width="368" height="630" rx="16" fill="#120f0c" stroke="rgb(242 236 225 / .09)"/>
+        <path d="M380 36 L408 58 L408 672 L380 654 Z" style="fill:var(--panel);stroke:color-mix(in srgb, var(--glow-b) 12%, transparent)"/><rect x="26" y="30" width="368" height="630" rx="16" style="fill:var(--chassis);stroke:color-mix(in srgb, var(--panel-ink) 9%, transparent)"/>
         <path d="M44 31 H376" stroke="url(#rk-edge)" stroke-width="1.5"/>
-        <rect x="38" y="48" width="10" height="596" rx="2" fill="#1d1813"/>
-        <rect x="372" y="48" width="10" height="596" rx="2" fill="#1d1813"/>
+        <rect x="38" y="48" width="10" height="596" rx="2" style="fill:var(--rack-rail)"/>
+        <rect x="372" y="48" width="10" height="596" rx="2" style="fill:var(--rack-rail)"/>
         <g class="sleds">
-          <g class="sled" style="--i:0"><rect x="58" y="58" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="72" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="72" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="92">GPU0</text><circle cx="134" cy="87" r="3" fill="#e2412a"/><path d="M70 116 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:1"><rect x="58" y="130" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="144" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="144" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="164">GPU1</text><circle cx="134" cy="159" r="3" fill="#f0b429"/><path d="M70 188 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:2"><rect x="58" y="202" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="216" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="216" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="236">GPU2</text><circle cx="134" cy="231" r="3" fill="#f0b429"/><path d="M70 260 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:3"><rect x="58" y="274" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="288" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="288" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="308">GPU3</text><circle cx="134" cy="303" r="3" fill="#e2412a"/><path d="M70 332 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled sled-idle" style="--i:4"><rect x="58" y="346" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="360" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="360" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="380">GPU4</text><circle cx="134" cy="375" r="3" fill="#6e6759"/><path d="M70 404 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:5"><rect x="58" y="418" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="432" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="432" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="452">GPU5</text><circle cx="134" cy="447" r="3" fill="#e2412a"/><path d="M70 476 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:6"><rect x="58" y="490" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="504" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="504" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="524">GPU6</text><circle cx="134" cy="519" r="3" fill="#f0b429"/><path d="M70 548 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled sled-idle" style="--i:7"><rect x="58" y="562" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="576" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="576" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="596">GPU7</text><circle cx="134" cy="591" r="3" fill="#6e6759"/><path d="M70 620 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled" style="--i:0"><rect x="58" y="58" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="72" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="72" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="92">GPU0</text><circle cx="134" cy="87" r="3" style="fill:var(--accent)"/><path d="M70 116 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled" style="--i:1"><rect x="58" y="130" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="144" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="144" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="164">GPU1</text><circle cx="134" cy="159" r="3" style="fill:var(--accent-2)"/><path d="M70 188 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled" style="--i:2"><rect x="58" y="202" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="216" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="216" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="236">GPU2</text><circle cx="134" cy="231" r="3" style="fill:var(--accent-2)"/><path d="M70 260 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled" style="--i:3"><rect x="58" y="274" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="288" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="288" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="308">GPU3</text><circle cx="134" cy="303" r="3" style="fill:var(--accent)"/><path d="M70 332 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled sled-idle" style="--i:4"><rect x="58" y="346" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="360" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="360" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="380">GPU4</text><circle cx="134" cy="375" r="3" style="fill:var(--soft)"/><path d="M70 404 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled" style="--i:5"><rect x="58" y="418" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="432" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="432" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="452">GPU5</text><circle cx="134" cy="447" r="3" style="fill:var(--accent)"/><path d="M70 476 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled" style="--i:6"><rect x="58" y="490" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="504" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="504" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="524">GPU6</text><circle cx="134" cy="519" r="3" style="fill:var(--accent-2)"/><path d="M70 548 H350" stroke="url(#rk-edge)"/></g>
+          <g class="sled sled-idle" style="--i:7"><rect x="58" y="562" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="576" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="576" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="596">GPU7</text><circle cx="134" cy="591" r="3" style="fill:var(--soft)"/><path d="M70 620 H350" stroke="url(#rk-edge)"/></g>
         </g>
       </svg>
       <div class="hero-shade"></div>
@@ -103,7 +109,7 @@
               </button>
             </div>
             <div class="wl-done" tabindex="-1">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="var(--chilli)"/><path d="M6 10.4l2.7 2.6L14.2 7" fill="none" stroke="var(--paper)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill:var(--accent)"/><path d="M6 10.4l2.7 2.6L14.2 7" fill="none" style="stroke:var(--on-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <p class="wl-done-text">You’re on the list. We’ll email you when your cluster can join.</p>
             </div>
           </div>
@@ -151,7 +157,7 @@
           <div class="t-step" data-p="3">
             <span class="t-who label">Helper reads</span>
             <div class="t-gpu">
-              <svg class="chip" viewBox="0 0 28 28"><rect x="5" y="5" width="18" height="18" rx="3" fill="var(--coal)"/><rect x="10" y="10" width="8" height="8" rx="1.5" fill="var(--chilli)"/><path d="M9 1v4M14 1v4M19 1v4M9 23v4M14 23v4M19 23v4M1 9h4M1 14h4M1 19h4M23 9h4M23 14h4M23 19h4" stroke="var(--coal)" stroke-width="1.6"/></svg>
+              <svg class="chip" viewBox="0 0 28 28"><rect x="5" y="5" width="18" height="18" rx="3" style="fill:var(--ink)"/><rect x="10" y="10" width="8" height="8" rx="1.5" style="fill:var(--accent)"/><path d="M9 1v4M14 1v4M19 1v4M9 23v4M14 23v4M19 23v4M1 9h4M1 14h4M1 19h4M23 9h4M23 14h4M23 19h4" style="stroke:var(--ink)" stroke-width="1.6"/></svg>
               <div class="t-gpu-main">
                 <p class="t-gpu-name">Qwen3-4B on GPU0</p>
                 <div class="t-bar"><span></span></div>
@@ -283,8 +289,8 @@
           <figure class="pf-orbit" aria-label="Diagram that changes with each step: agents sending paths to the GPU at the centre; job kinds feeding training; exam scores of 34% base, 69% specialist and 90% teacher against an 85% gate; the gateway keeping passed kinds local and sending the rest to the frontier.">
             <svg viewBox="0 0 600 600" aria-hidden="true">
               <defs>
-                <radialGradient id="pf-core" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff1d0"/><stop offset=".2" stop-color="#ffbe5c"/><stop offset=".48" stop-color="#e2412a"/><stop offset=".82" stop-color="#4a1509"/><stop offset="1" stop-color="#1a0a05"/></radialGradient>
-                <radialGradient id="pf-halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".45"/><stop offset=".45" stop-color="#e2412a" stop-opacity=".14"/><stop offset="1" stop-color="#e2412a" stop-opacity="0"/></radialGradient>
+                <radialGradient id="pf-core" cx=".38" cy=".32" r=".75"><stop offset="0" style="stop-color:var(--glow-white)"/><stop offset=".2" style="stop-color:var(--glow-hot)"/><stop offset=".48" style="stop-color:var(--glow-c)"/><stop offset=".82" style="stop-color:var(--deep)"/><stop offset="1" style="stop-color:var(--panel)"/></radialGradient>
+                <radialGradient id="pf-halo" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--glow-b)" stop-opacity=".45"/><stop offset=".45" style="stop-color:var(--glow-c)" stop-opacity=".14"/><stop offset="1" style="stop-color:var(--glow-c)" stop-opacity="0"/></radialGradient>
               </defs>
               <circle class="halo" cx="300" cy="300" r="250" fill="url(#pf-halo)"/>
               <g class="rings">
@@ -506,7 +512,7 @@ command = "hearth-mcp"
       <div class="end-fire" aria-hidden="true"></div>
       <div class="end-brand">
         <p class="end-line end-l">Delegate today.</p>
-        <svg class="end-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z" fill="var(--chilli)"/></svg>
+        <svg class="end-mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z" style="fill:var(--accent)"/></svg>
         <p class="end-line end-r">Replace tomorrow.</p>
       </div>
     </div>
@@ -541,7 +547,7 @@ command = "hearth-mcp"
               </button>
             </div>
             <div class="wl-done" tabindex="-1">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="var(--chilli)"/><path d="M6 10.4l2.7 2.6L14.2 7" fill="none" stroke="var(--paper)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" style="fill:var(--accent)"/><path d="M6 10.4l2.7 2.6L14.2 7" fill="none" style="stroke:var(--on-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <p class="wl-done-text">You’re on the list. We’ll email you when your cluster can join.</p>
             </div>
           </div>
@@ -559,5 +565,24 @@ command = "hearth-mcp"
     </footer>
   </section>
 </main>
+
+<!-- Theme picker: try colour themes; the choice persists (localStorage) and is shareable (?theme=). -->
+<div class="tp" data-open="false">
+  <div class="tp-panel" id="tp-panel" hidden>
+    <p class="label tp-title" id="tp-title">Colour theme</p>
+    <div class="tp-list" role="radiogroup" aria-labelledby="tp-title">
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="ember"><span class="tp-sw" style="--s1:#f2ece1;--s2:#0c0a08;--s3:#e2412a" aria-hidden="true"></span><span class="tp-n">Ember</span></label>
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="cobalt"><span class="tp-sw" style="--s1:#eef2fa;--s2:#0c1a46;--s3:#ff8a3d" aria-hidden="true"></span><span class="tp-n">Midnight Cobalt</span></label>
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="graphite"><span class="tp-sw" style="--s1:#131513;--s2:#2a2f2a;--s3:#c5f82a" aria-hidden="true"></span><span class="tp-n">Graphite + Lime</span></label>
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="arctic"><span class="tp-sw" style="--s1:#f3f6f9;--s2:#1c232b;--s3:#1d63ff" aria-hidden="true"></span><span class="tp-n">Arctic</span></label>
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="moss"><span class="tp-sw" style="--s1:#eef0e7;--s2:#1a3424;--s3:#c79a45" aria-hidden="true"></span><span class="tp-n">Moss</span></label>
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="mono"><span class="tp-sw" style="--s1:#ffffff;--s2:#000000;--s3:#e5141b" aria-hidden="true"></span><span class="tp-n">Mono</span></label>
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="violet"><span class="tp-sw" style="--s1:#f3eef5;--s2:#22102e;--s3:#ff9f80" aria-hidden="true"></span><span class="tp-n">Violet Dusk</span></label>
+    </div>
+  </div>
+  <button type="button" class="tp-toggle" aria-expanded="false" aria-controls="tp-panel">
+    <span class="tp-sw tp-sw-now" aria-hidden="true"></span><span class="tp-label">Theme</span><span class="tp-name">Ember</span>
+  </button>
+</div>
 </body>
 </html>

@@ -162,8 +162,25 @@
       g.fillRect(0, 0, size, size);
       return c;
     };
-    var spark = sprite(32, [[0, "rgba(255,236,200,1)"], [0.25, "rgba(255,170,80,.9)"], [0.6, "rgba(226,65,42,.35)"], [1, "rgba(226,65,42,0)"]]);
-    var glow = sprite(64, [[0, "rgba(255,170,90,.75)"], [0.45, "rgba(226,65,42,.3)"], [1, "rgba(226,65,42,0)"]]);
+    // Spark colours come from the theme tokens; rebuilt on theme change.
+    var probe = document.createElement("canvas").getContext("2d");
+    var rgb = function (name) {
+      probe.fillStyle = "#000";
+      probe.fillStyle = getComputedStyle(root).getPropertyValue(name).trim() || "#000";
+      var v = probe.fillStyle;
+      if (v.charAt(0) === "#") return [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)].join(",");
+      return (v.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).join(",");
+    };
+    var spark, glow;
+    var buildSprites = function () {
+      var core = rgb("--spark-core"), mid = rgb("--spark-mid"), edge = rgb("--spark-edge");
+      spark = sprite(32, [[0, "rgba(" + core + ",1)"], [0.25, "rgba(" + mid + ",.9)"], [0.6, "rgba(" + edge + ",.35)"], [1, "rgba(" + edge + ",0)"]]);
+      glow = sprite(64, [[0, "rgba(" + mid + ",.75)"], [0.45, "rgba(" + edge + ",.3)"], [1, "rgba(" + edge + ",0)"]]);
+    };
+    buildSprites();
+    document.addEventListener("hearth:theme", function () {
+      [60, 160, 340].forEach(function (ms) { setTimeout(function () { buildSprites(); if (reduce) draw(1.2, null); }, ms); });
+    });
     var layout = function () {
       var hr = heroEl.getBoundingClientRect();
       W = hr.width; H = hr.height;
@@ -348,6 +365,52 @@
       var measured = d.status === "measured";
       bench.innerHTML = d.agents.map(function (a) { return measured ? measuredCard(a) : pendingCard(a.name, a.tasks || 6); }).join("");
     }).catch(function () { /* keep the static pending state */ });
+  }
+
+  /* ---------- Theme picker ---------- */
+  var THEMES = ["ember", "cobalt", "graphite", "arctic", "moss", "mono", "violet"];
+  var tp = $(".tp");
+  var favicon = $('link[rel="icon"]');
+  var themeMeta = $('meta[name="theme-color"]');
+  var cssVar = function (n) { return getComputedStyle(root).getPropertyValue(n).trim(); };
+  var paintChrome = function () {
+    // Favicon and browser chrome follow the theme (read after the 300 ms token transition).
+    var bg = cssVar("--bg"), ink = cssVar("--ink"), ac = cssVar("--accent");
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='1.5' y='1.5' width='21' height='21' rx='6' fill='" + bg + "' stroke='" + ink + "' stroke-width='2.2'/><path d='M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z' fill='" + ac + "'/></svg>";
+    if (favicon) favicon.href = "data:image/svg+xml," + encodeURIComponent(svg);
+    if (themeMeta) themeMeta.content = cssVar("--panel");
+  };
+  var setTheme = function (t, persist) {
+    if (THEMES.indexOf(t) < 0) t = "ember";
+    root.setAttribute("data-theme", t);
+    if (tp) {
+      var input = $('input[value="' + t + '"]', tp);
+      if (input) input.checked = true;
+      $(".tp-name", tp).textContent = input ? input.parentNode.querySelector(".tp-n").textContent : t;
+    }
+    if (persist) {
+      try { localStorage.setItem("hearth-theme", t); } catch (e) { /* private mode */ }
+      try { var u = new URL(location.href); u.searchParams.set("theme", t); history.replaceState(null, "", u); } catch (e) { /* file:// */ }
+    }
+    document.dispatchEvent(new CustomEvent("hearth:theme", { detail: t }));
+    setTimeout(paintChrome, reduce ? 0 : 340);
+  };
+  setTheme(root.getAttribute("data-theme"), false);
+  if (tp) {
+    var toggle = $(".tp-toggle", tp), panel = $(".tp-panel", tp);
+    var open = function (v) {
+      tp.setAttribute("data-open", String(v));
+      toggle.setAttribute("aria-expanded", String(v));
+      panel.hidden = !v;
+      if (v) { var c = $("input:checked", panel) || $("input", panel); c.focus(); }
+    };
+    toggle.addEventListener("click", function () { open(panel.hidden); });
+    $$("input", panel).forEach(function (inp) {
+      inp.addEventListener("change", function () { setTheme(inp.value, true); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); open(false); toggle.focus(); } });
+    });
+    tp.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { open(false); toggle.focus(); } });
+    document.addEventListener("click", function (e) { if (!panel.hidden && !tp.contains(e.target)) open(false); });
   }
 
   /* ---------- Waitlist forms ---------- */
