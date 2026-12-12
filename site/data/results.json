@@ -1,10 +1,49 @@
 {
-  "status": "pending",
-  "measured_at": null,
-  "suite": "Each agent runs the same six tasks on a pinned open-source repo, once alone and once with Hearth.",
+  "status": "measured",
+  "measured_at": "2026-12-12",
+  "suite": "OpenCode runs the same 8 tasks twice on a pinned open-source repo (more-itertools), once alone and once with Hearth. Every answer is checked; all 16 passed both ways.",
   "agents": [
-    { "name": "Claude Code", "tasks": 6, "before": { "frontier_tokens": null, "usd": null, "passed": null }, "after": { "frontier_tokens": null, "usd": null, "passed": null, "delegations": null } },
-    { "name": "Codex", "tasks": 6, "before": { "frontier_tokens": null, "usd": null, "passed": null }, "after": { "frontier_tokens": null, "usd": null, "passed": null, "delegations": null } },
-    { "name": "OpenCode", "tasks": 6, "before": { "frontier_tokens": null, "usd": null, "passed": null }, "after": { "frontier_tokens": null, "usd": null, "passed": null, "delegations": null } }
+    {
+      "name": "OpenCode \u00b7 gpt-5.4-mini",
+      "tasks": 16,
+      "before": {
+        "frontier_tokens": 257158,
+        "usd": 0.323,
+        "passed": 16
+      },
+      "after": {
+        "frontier_tokens": 165098,
+        "usd": 0.238,
+        "passed": 16
+      }
+    },
+    {
+      "name": "OpenCode \u00b7 gpt-5.5",
+      "tasks": 16,
+      "before": {
+        "frontier_tokens": 242000,
+        "usd": 1.99,
+        "passed": 16
+      },
+      "after": {
+        "frontier_tokens": 201000,
+        "usd": 1.86,
+        "passed": 16
+      }
+    },
+    {
+      "name": "CI log triage \u00b7 gpt-5.4-mini",
+      "tasks": 2,
+      "before": {
+        "frontier_tokens": 42412,
+        "usd": 0.054,
+        "passed": 2
+      },
+      "after": {
+        "frontier_tokens": 4896,
+        "usd": 0.009,
+        "passed": 2
+      }
+    }
   ]
 }

@@ -378,7 +378,7 @@
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var num = function (v) { return typeof v === "number" && isFinite(v); };
   var tok = function (n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n); };
-  var usd = function (n) { return "$" + n.toFixed(2); };
+  var usd = function (n) { return "$" + (n < 0.1 ? n.toFixed(3) : n.toFixed(2)); };
   var pendingCard = function (name, tasks) {
     var row = function (cls, label) { return '<div class="bench-row' + cls + '"><span class="label">' + label + '</span><span class="track"></span><b>—</b></div>'; };
     return '<div class="bench-card is-pending"><header class="label"><span>' + esc(name) + "</span><span>" + esc(tasks) +
@@ -401,7 +401,7 @@
     if (num(b.passed) && num(w.passed)) meta.push("passed " + b.passed + "/" + tasks + " → " + w.passed + "/" + tasks);
     if (num(w.delegations)) meta.push(w.delegations + " delegations");
     return '<div class="bench-card"><header class="label"><span>' + esc(a.name) + "</span><span>" + esc(tasks) +
-      ' tasks</span></header><p class="bench-big">' + big + '</p><p class="label bench-cap">' + (pct >= 0 ? "fewer" : "more") +
+      ' runs</span></header><p class="bench-big">' + big + '</p><p class="label bench-cap">' + (pct >= 0 ? "fewer" : "more") +
       ' frontier tokens</p><div class="bench-rows">' + rows + "</div>" + (meta.length ? '<p class="label bench-meta">' + esc(meta.join(" · ")) + "</p>" : "") + "</div>";
   };
   if (bench && window.fetch) {
