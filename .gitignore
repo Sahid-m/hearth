@@ -9,3 +9,4 @@ bench/workdir/
 .env
 *.log
 *.bak-hearth
+docs/design-ref/

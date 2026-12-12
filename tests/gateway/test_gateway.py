@@ -79,11 +79,14 @@ async def test_stream_passthrough_byte_identical_and_metered(make_gateway, upstr
     assert row["response_text"] == "Hello world"
 
 
-async def test_other_paths_forwarded_not_metered(make_gateway, upstream):
+async def test_other_paths_forwarded_not_metered(make_gateway, upstream, openai_up):
     gw = make_gateway()
-    r = await gw.get("/v1/models?limit=5", headers={"x-api-key": "k"})
+    # Anthropic SDKs always send anthropic-version -> Anthropic upstream, even for shared paths like /v1/models
+    r = await gw.get("/v1/models?limit=5", headers={"x-api-key": "k", "anthropic-version": "2023-06-01"})
     assert r.json() == {"path": "/v1/models", "query": "limit=5"}
-    r = await gw.get("/v1/err")
+    r = await gw.post("/v1/messages/count_tokens", json={"model": "m", "messages": []})
+    assert upstream.requests[-1]["path"] == "/v1/messages/count_tokens"
+    r = await gw.get("/v1/err", headers={"anthropic-version": "2023-06-01"})
     assert r.status_code == 429 and r.headers["retry-after"] == "7"
     assert rows(gw.app) == []
 

@@ -1,4 +1,6 @@
-"""Anthropic SSE: incremental usage/text meter for proxied streams, and event synthesis for local answers."""
+"""Anthropic SSE: incremental usage/text meter for proxied streams, and event synthesis for local answers.
+
+UsageMeter is also the base class of the OpenAI meters in openai_fmt.py (override _on_event / _on_json)."""
 from __future__ import annotations
 
 import json
@@ -18,6 +20,7 @@ class UsageMeter:
         self.cache_read = 0
         self.cache_write = 0
         self.stop_reason: str | None = None
+        self.saw_usage = False
         self._text: list[str] = []
         self._text_len = 0
         self._buf = b""
@@ -36,6 +39,7 @@ class UsageMeter:
     def _usage(self, u: dict | None) -> None:
         if not u:
             return
+        self.saw_usage = True
         if u.get("input_tokens") is not None:
             self.input_tokens = int(u["input_tokens"])
         if u.get("output_tokens") is not None:
@@ -65,10 +69,18 @@ class UsageMeter:
         data_lines = [ln[5:].lstrip() for ln in raw.split(b"\n") if ln.startswith(b"data:")]
         if not data_lines:
             return
+        data = b"\n".join(data_lines)
+        if data.strip() == b"[DONE]":
+            return
         try:
-            ev = json.loads(b"\n".join(data_lines))
+            ev = json.loads(data)
         except ValueError:
             return
+        if isinstance(ev, dict):
+            self._on_event(ev)
+
+    def _on_event(self, ev: dict) -> None:
+        """One parsed SSE data payload (Anthropic Messages events)."""
         t = ev.get("type")
         if t == "message_start":
             msg = ev.get("message") or {}
@@ -86,6 +98,15 @@ class UsageMeter:
             if b.get("type") == "text":
                 self._add_text(b.get("text", ""))
 
+    def _on_json(self, msg: dict) -> None:
+        """Whole non-stream response body (Anthropic Message)."""
+        self.model = msg.get("model") or self.model
+        self._usage(msg.get("usage"))
+        self.stop_reason = msg.get("stop_reason")
+        for block in msg.get("content") or []:
+            if block.get("type") == "text":
+                self._add_text(block.get("text", ""))
+
     def finish(self) -> None:
         try:
             if self.streamed:
@@ -96,12 +117,8 @@ class UsageMeter:
             if self._json_overflow or not self._buf:
                 return
             msg = json.loads(self._buf)
-            self.model = msg.get("model") or self.model
-            self._usage(msg.get("usage"))
-            self.stop_reason = msg.get("stop_reason")
-            for block in msg.get("content") or []:
-                if block.get("type") == "text":
-                    self._add_text(block.get("text", ""))
+            if isinstance(msg, dict):
+                self._on_json(msg)
         except Exception:  # noqa: BLE001
             pass
         finally:
