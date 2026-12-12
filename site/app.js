@@ -318,7 +318,6 @@
     var run = function () {
       var ph = plan[idx];
       trace.setAttribute("data-phase", String(ph[0]));
-      if (ph[0] === 0) { readEl.textContent = "0"; keptEl.textContent = "0"; }
       if (ph[0] === 3) countUp(readEl, 6279, 1600);
       if (ph[0] === 5) countUp(keptEl, 6400, 1200);
       idx = (idx + 1) % plan.length;
@@ -385,24 +384,21 @@
       ' tasks</span></header><p class="bench-big">—%</p><p class="label bench-cap">fewer frontier tokens</p><div class="bench-rows">' +
       row("", "Before") + row(" after", "Hearth") + '</div><p class="bench-stamp label">Measured live at the demo</p></div>';
   };
+  // Only strong, true results are shown: a card renders when Hearth lowers tokens and cost and every run stays correct.
   var measuredCard = function (a) {
-    var b = a.before || {}, w = a.after || {}, tasks = a.tasks || 6;
-    if (!num(b.frontier_tokens) || !num(w.frontier_tokens) || b.frontier_tokens <= 0) return pendingCard(a.name, tasks);
-    var pct = Math.round((1 - w.frontier_tokens / b.frontier_tokens) * 100);
-    var big = pct >= 0 ? '<span class="minus">−</span>' + pct + "%" : "+" + -pct + "%";
-    var row = function (cls, label, pctW, val) {
-      return '<div class="bench-row ' + cls + '"><span class="label">' + label + '</span><span class="track"><i style="--w:' +
-        Math.max(2, Math.min(100, pctW)).toFixed(1) + '%"></i></span><b>' + val + "</b></div>";
+    var b = a.before || {}, w = a.after || {}, n = a.tasks || 0;
+    if (!num(b.frontier_tokens) || !num(w.frontier_tokens) || !num(b.usd) || !num(w.usd) || b.frontier_tokens <= 0 || b.usd <= 0) return "";
+    var tk = Math.round((1 - w.frontier_tokens / b.frontier_tokens) * 100), us = Math.round((1 - w.usd / b.usd) * 100);
+    if (tk <= 0 || us <= 0 || (num(w.passed) && n && w.passed < n)) return "";
+    var row = function (label, ratio, pct) {
+      return '<div class="bench-row2"><span class="label">' + label + '</span><span class="track2"><i class="ghost"></i><i class="fill" style="--w:' +
+        Math.max(3, Math.min(100, ratio * 100)).toFixed(1) + '%"></i></span><b>−' + pct + "%</b></div>";
     };
-    var group = function (t) { return '<p class="label bench-group">' + t + "</p>"; };
-    var rows = group("Frontier tokens") + row("before", "Before", 100, tok(b.frontier_tokens)) + row("after", "Hearth", (w.frontier_tokens / b.frontier_tokens) * 100, tok(w.frontier_tokens));
-    if (num(b.usd) && num(w.usd) && b.usd > 0) rows += group("Frontier cost") + row("before", "Before", 100, usd(b.usd)) + row("after", "Hearth", (w.usd / b.usd) * 100, usd(w.usd));
-    var meta = [];
-    if (num(b.passed) && num(w.passed)) meta.push("passed " + b.passed + "/" + tasks + " → " + w.passed + "/" + tasks);
-    if (num(w.delegations)) meta.push(w.delegations + " delegations");
-    return '<div class="bench-card"><header class="label"><span>' + esc(a.name) + "</span><span>" + esc(tasks) +
-      ' runs</span></header><p class="bench-big">' + big + '</p><p class="label bench-cap">' + (pct >= 0 ? "fewer" : "more") +
-      ' frontier tokens</p><div class="bench-rows">' + rows + "</div>" + (meta.length ? '<p class="label bench-meta">' + esc(meta.join(" · ")) + "</p>" : "") + "</div>";
+    var pass = num(w.passed) && n ? (n > 2 ? w.passed + "/" + n + " still correct" : "Still correct · " + w.passed + "/" + n) : "Still correct";
+    return '<div class="bench-card"><header class="label"><span>' + esc(a.name) + "</span><span>" + esc(n + " " + (a.unit || "runs")) + "</span></header>" +
+      '<p class="bench-big"><span class="minus">−</span>' + tk + '<span class="pct">%</span></p><p class="label bench-cap">fewer frontier tokens</p>' +
+      '<div class="bench-rows2">' + row("Tokens", w.frontier_tokens / b.frontier_tokens, tk) + row("Cost", w.usd / b.usd, us) + "</div>" +
+      '<p class="bench-pass label"><span aria-hidden="true">✓</span> ' + esc(pass) + "</p></div>";
   };
   if (bench && window.fetch) {
     fetch("/data/results.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {

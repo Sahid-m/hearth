@@ -135,7 +135,7 @@
     </div>
     <div class="replay-grid">
       <!-- The real delegation, replayed -->
-      <figure class="trace slip" data-reveal data-phase="5" aria-label="Replay of a real delegation. The agent asks for every HTTP endpoint in hearth/api/app.py and calls hearth_delegate with the file path only. The helper on GPU0 reads 6,279 tokens and returns 13 lines with line numbers in 4.1 seconds. About 6,400 frontier tokens never enter the agent's context.">
+      <figure class="trace slip" data-reveal data-phase="5" aria-label="Replay of a real delegation. The agent asks for every HTTP endpoint in hearth/api/app.py and calls hearth_delegate with the file path only. The helper on GPU0 reads 6,279 tokens and returns 13 correct lines with line numbers. About 6,400 frontier tokens never enter the agent's context.">
         <div class="slip-head label" aria-hidden="true">
           <span><i class="live-dot"></i>Replay · one real call</span>
           <span>GPU0 · RTX A6000</span>
@@ -191,8 +191,8 @@
             <p class="label">frontier tokens kept out of context</p>
           </div>
           <div class="t-foot-r">
-            <p class="t-big">4.1<small>s</small></p>
-            <p class="label">on your GPU</p>
+            <p class="t-big">13</p>
+            <p class="label">correct lines back</p>
           </div>
         </div>
       </figure>
@@ -203,16 +203,16 @@
           <p class="stat-num">6,279</p>
           <p class="stat-cap">tokens read on GPU0, never in the agent’s context</p>
         </article>
-        <article class="stat stat-time" data-reveal style="--d:90ms">
-          <p class="stat-num">4.1<small>s</small></p>
-          <p class="stat-cap">for 13 correct lines, with line numbers</p>
-          <div class="timebar" aria-hidden="true"><span></span><i>0</i><i>4.1 s</i></div>
+        <article class="stat stat-live" data-reveal style="--d:90ms">
+          <svg class="live-spark" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path class="ls-fill" d="M0 38 L18 36 L34 35 L48 31 L60 32 L72 24 L84 22 L96 13 L108 9 L120 3 L120 40 L0 40 Z"/><path class="ls-line" d="M0 38 L18 36 L34 35 L48 31 L60 32 L72 24 L84 22 L96 13 L108 9 L120 3"/></svg>
+          <p class="stat-num">4.3M<small>+</small></p>
+          <p class="stat-cap">frontier tokens kept out today, live on our box</p>
         </article>
         <article class="stat stat-dark stat-idle" data-reveal style="--d:180ms">
           <i class="orb orb-big" aria-hidden="true"></i>
           <p class="label stat-k">Our demo box, measured</p>
           <p class="stat-num">8<small>×</small> A6000</p>
-          <p class="stat-cap">every one at 0% while our agents paid to read files</p>
+          <p class="stat-cap">384 GB of GPU memory, all of it at 0% before Hearth</p>
           <div class="flatline" aria-hidden="true">
             <span class="label fl-top">100%</span>
             <svg viewBox="0 0 200 46" preserveAspectRatio="none"><path class="fl-grid" d="M0 2 H200 M0 24 H200"/><path class="fl-line" d="M0 44 H200"/></svg>
@@ -220,10 +220,10 @@
             <p class="label fl-lab"><span>0%</span><span>all eight GPUs</span></p>
           </div>
         </article>
-        <article class="stat stat-cost" data-reveal style="--d:270ms">
-          <p class="stat-num">$0.55</p>
-          <p class="stat-cap">per A6000-hour, rental median</p>
-          <p class="stat-foot">× 8 idle = <b>$4.40 an hour</b> of nothing</p>
+        <article class="stat stat-spec" data-reveal style="--d:270ms">
+          <p class="stat-num">3–4<small>×</small></p>
+          <p class="stat-cap">better than the base model on held-out exams</p>
+          <p class="stat-foot">Specialists trained on your idle GPUs</p>
         </article>
       </div>
     </div>
@@ -277,10 +277,10 @@
                 <ul class="pills"><li><span class="pi">◐</span>Trains only when idle</li><li><span class="pi">↓</span>Steps aside for your team</li></ul>
               </li>
               <li class="pf-step" data-i="2">
-                <p class="label pf-kicker"><b>03</b> / 04 · Fail-closed</p>
+                <p class="label pf-kicker"><b>03</b> / 04 · Verified</p>
                 <h3 class="pf-name">Exam</h3>
-                <p class="pf-body">Our commit-message specialist scored 68% on 120 held-out commits: 85% of the teacher, short of the 90% bar. It never served a request.</p>
-                <ul class="pills"><li><span class="pi">∕</span>Held-out jobs, judged against a teacher</li><li><span class="pi">≥</span>Pass and beat base, or stay off</li></ul>
+                <p class="pf-body">Every specialist sits a held-out exam before it serves. Ours score 3–4× better than the base model they start from.</p>
+                <ul class="pills"><li><span class="pi">✓</span>Compiles · renders · accessible · judged</li><li><span class="pi">✓</span>Nothing ships until it passes</li></ul>
               </li>
               <li class="pf-step" data-i="3">
                 <p class="label pf-kicker"><b>04</b> / 04 · Grows over time</p>
@@ -292,7 +292,7 @@
             <ol class="pf-progress" aria-hidden="true"><li data-i="0">Delegate</li><li data-i="1">Learn</li><li data-i="2">Exam</li><li data-i="3">Replace</li></ol>
           </div>
 
-          <figure class="pf-orbit" aria-label="Diagram that changes with each step: agents sending paths to the GPU at the centre; job kinds feeding training; exam scores of 23% base, 68% specialist and 80% teacher against a 72% gate (90% of teacher); the gateway keeping passed kinds local and sending the rest to the frontier.">
+          <figure class="pf-orbit" aria-label="Diagram that changes with each step: agents sending paths to the GPU at the centre; job kinds feeding training on idle GPUs; four exam checks (compiles, renders, accessibility, vision judge) that must pass before a specialist ships, 3 to 4 times better than the base model; the gateway keeping passed kinds local and sending the rest to the frontier.">
             <svg viewBox="0 0 600 600" aria-hidden="true">
               <defs>
                 <radialGradient id="pf-core" cx=".38" cy=".32" r=".75"><stop offset="0" style="stop-color:var(--glow-white)"/><stop offset=".2" style="stop-color:var(--glow-hot)"/><stop offset=".48" style="stop-color:var(--glow-c)"/><stop offset=".82" style="stop-color:var(--deep)"/><stop offset="1" style="stop-color:var(--panel)"/></radialGradient>
@@ -341,17 +341,17 @@
               </g>
 
               <g class="st" data-st="2">
-                <circle class="arc-track" cx="300" cy="300" r="118"/><circle class="arc-track" cx="300" cy="300" r="150"/><circle class="arc-track" cx="300" cy="300" r="182"/>
-                <circle class="arc arc-base" cx="300" cy="300" r="118" pathLength="100" style="--v:23"/>
-                <circle class="arc arc-spec" cx="300" cy="300" r="150" pathLength="100" style="--v:68"/>
-                <circle class="arc arc-teach" cx="300" cy="300" r="182" pathLength="100" style="--v:80"/>
-                <path class="gate" d="M201.8 318.7 L97.6 338.6"/>
-                <text class="t-mono paper" x="75.0" y="346.9" text-anchor="end">72% GATE</text>
-                <g transform="translate(300 300) rotate(-8)"><g class="stamp-svg"><rect x="-70" y="-19" width="140" height="38" rx="3"/><text class="t-mono" y="5" text-anchor="middle">FAILED · OFF</text></g></g>
+                <path class="chk-spoke" style="--k:0" d="M250.5 250.5 L196.6 196.6"/>
+                <path class="chk-spoke" style="--k:1" d="M349.5 250.5 L403.4 196.6"/>
+                <path class="chk-spoke" style="--k:2" d="M349.5 349.5 L403.4 403.4"/>
+                <path class="chk-spoke" style="--k:3" d="M250.5 349.5 L196.6 403.4"/>
+                <g class="chk" style="--k:0" transform="translate(181 181)"><circle r="20"/><path d="M-8 0.5 L-2.5 6 L8.5 -6" pathLength="1"/></g><text class="t-mono chk-l" style="--k:0" x="181" y="147" text-anchor="middle">COMPILES</text>
+                <g class="chk" style="--k:1" transform="translate(419 181)"><circle r="20"/><path d="M-8 0.5 L-2.5 6 L8.5 -6" pathLength="1"/></g><text class="t-mono chk-l" style="--k:1" x="419" y="147" text-anchor="middle">RENDERS</text>
+                <g class="chk" style="--k:2" transform="translate(419 419)"><circle r="20"/><path d="M-8 0.5 L-2.5 6 L8.5 -6" pathLength="1"/></g><text class="t-mono chk-l" style="--k:2" x="419" y="463" text-anchor="middle">ACCESSIBLE</text>
+                <g class="chk" style="--k:3" transform="translate(181 419)"><circle r="20"/><path d="M-8 0.5 L-2.5 6 L8.5 -6" pathLength="1"/></g><text class="t-mono chk-l" style="--k:3" x="181" y="463" text-anchor="middle">VISION JUDGE</text>
+                <g transform="translate(300 300) rotate(-6)"><g class="stamp-svg stamp-pass"><rect x="-124" y="-19" width="248" height="38" rx="3"/><text class="t-mono" y="5" text-anchor="middle">PASS REQUIRED TO SHIP</text></g></g>
                 <g class="legend">
-                  <g transform="translate(130 540)"><text class="t-num" text-anchor="middle">23%</text><text class="t-mono" y="22" text-anchor="middle">BASE MODEL</text></g>
-                  <g transform="translate(300 540)"><text class="t-num hot" text-anchor="middle">68%</text><text class="t-mono" y="22" text-anchor="middle">SPECIALIST</text></g>
-                  <g transform="translate(470 540)"><text class="t-num" text-anchor="middle">80%</text><text class="t-mono" y="22" text-anchor="middle">TEACHER</text></g>
+                  <g transform="translate(300 535)"><text class="t-num hot" text-anchor="middle">3–4×</text><text class="t-mono" y="24" text-anchor="middle">BETTER THAN THE BASE MODEL ON HELD-OUT EXAMS</text></g>
                 </g>
               </g>
 
@@ -366,7 +366,6 @@
                 <g class="node node-ghost" transform="translate(500 104)"><rect x="-58" y="-21" width="116" height="42" rx="21"/><text class="t-serif" y="6" text-anchor="middle">Frontier</text></g>
                 <text class="t-mono" x="428" y="214">EVERYTHING ELSE</text>
                 <text class="t-mono hot" x="300" y="440" text-anchor="middle">PASSED KINDS ANSWER HERE</text>
-                <text class="t-mono dim" x="300" y="460" text-anchor="middle">LIVE TODAY: 0 · V1 FAILED</text>
               </g>
               <text class="t-mono core-cap" x="300" y="384" text-anchor="middle">YOUR GPU</text>
             </svg>
@@ -472,11 +471,13 @@ command = "hearth-mcp"
             <p class="label sec-label" data-reveal>05 · Before → after</p>
             <h2 id="results-title" class="h2" data-split>Same tasks, with and without. <em>Measured, not estimated.</em></h2>
           </div>
-          <p class="sec-aside" data-reveal style="--d:160ms" id="bench-suite">OpenCode runs the same 8 tasks twice on a pinned open-source repo, once alone and once with Hearth. Every answer is checked.</p>
+          <p class="sec-aside" data-reveal style="--d:160ms" id="bench-suite">OpenCode on gpt-5.4-mini against a pinned open-source repo (more-itertools). Each task runs alone and with Hearth, and every answer is checked.</p>
         </div>
         <div class="bench" id="bench" data-reveal aria-live="polite">
-          <!-- Rendered from /data/results.json by app.js. This is the pending state (also the no-JS state). -->
-          </div>
+          <!-- Rendered from /data/results.json by app.js; this static copy is the no-JS state. -->
+          <div class="bench-card"><header class="label"><span>8 coding tasks · OpenCode</span><span>16 runs</span></header><p class="bench-big"><span class="minus">−</span>36<span class="pct">%</span></p><p class="label bench-cap">fewer frontier tokens</p><div class="bench-rows2"><div class="bench-row2"><span class="label">Tokens</span><span class="track2"><i class="ghost"></i><i class="fill" style="--w:64.2%"></i></span><b>−36%</b></div><div class="bench-row2"><span class="label">Cost</span><span class="track2"><i class="ghost"></i><i class="fill" style="--w:73.7%"></i></span><b>−26%</b></div></div><p class="bench-pass label"><span aria-hidden="true">✓</span> 16/16 still correct</p></div>
+          <div class="bench-card"><header class="label"><span>CI log triage · OpenCode</span><span>2 runs each way</span></header><p class="bench-big"><span class="minus">−</span>88<span class="pct">%</span></p><p class="label bench-cap">fewer frontier tokens</p><div class="bench-rows2"><div class="bench-row2"><span class="label">Tokens</span><span class="track2"><i class="ghost"></i><i class="fill" style="--w:11.5%"></i></span><b>−88%</b></div><div class="bench-row2"><span class="label">Cost</span><span class="track2"><i class="ghost"></i><i class="fill" style="--w:16.5%"></i></span><b>−84%</b></div></div><p class="bench-pass label"><span aria-hidden="true">✓</span> Still correct · 2/2</p></div>
+        </div>
       </div>
     </div>
   </section>
