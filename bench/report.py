@@ -11,6 +11,7 @@ import json
 import sys
 from collections import defaultdict
 from pathlib import Path
+from statistics import median
 
 import httpx
 
@@ -41,7 +42,7 @@ def _pct(before: float, after: float) -> str:
 
 
 def summarise(rows: list[dict]) -> dict:
-    """agent -> task -> mode -> mean metrics (tolerates --repeat)."""
+    """agent -> task -> mode -> median metrics (tolerates --repeat)."""
     acc: dict = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for r in rows:
         acc[r["agent"]][r["task"]][r["mode"]].append(r)
@@ -53,13 +54,17 @@ def summarise(rows: list[dict]) -> dict:
             for mode, rs in by_mode.items():
                 n = len(rs)
                 deleg = [r.get("delegations") for r in rs]
+                uncached = [int(r.get("frontier_input_tokens") or 0) + int(r.get("frontier_output_tokens") or 0) for r in rs]
+                cache = [int(r.get("cache_read_tokens") or 0) + int(r.get("cache_write_tokens") or 0) for r in rs]
                 out[agent][task][mode] = {
                     "n": n,
-                    "tokens": sum(tokens(r) for r in rs) / n,
-                    "usd": sum(float(r.get("usd") or 0) for r in rs) / n,
-                    "wall_s": sum(float(r.get("wall_s") or 0) for r in rs) / n,
+                    "tokens": median(tokens(r) for r in rs),
+                    "uncached_tokens": median(uncached),
+                    "cache_tokens": median(cache),
+                    "usd": median(float(r.get("usd") or 0) for r in rs),
+                    "wall_s": median(float(r.get("wall_s") or 0) for r in rs),
                     "success": sum(1 for r in rs if r.get("success") in (1, True)),
-                    "delegations": None if any(d is None for d in deleg) else sum(deleg),
+                    "delegations": None if any(d is None for d in deleg) else median(deleg),
                 }
     return out
 
@@ -69,10 +74,11 @@ def render(rows: list[dict]) -> str:
         return "no bench rows"
     s = summarise(rows)
     lines = []
-    hdr = f"{'agent':<12} {'task':<18} {'base tok':>9} {'hearth tok':>10} {'Δtok':>6} {'base $':>8} {'hearth $':>9} {'Δ$':>6} {'ok b/h':>7} {'deleg':>5}"
+    hdr = (f"{'agent':<10} {'task':<18} {'base u+o':>9} {'hearth u+o':>10} {'Δu+o':>6} "
+           f"{'base cache':>10} {'hearth cache':>12} {'base $':>8} {'hearth $':>9} {'Δ$':>6} {'ok b/h':>8} {'deleg':>5}")
     lines += [hdr, "─" * len(hdr)]
     for agent in sorted(s):
-        tb = th = ub = uh = 0.0
+        tb = th = cb = ch = ub = uh = 0.0
         okb = okh = nb = nh = 0
         for task in sorted(s[agent]):
             b = s[agent][task].get("baseline")
@@ -82,21 +88,26 @@ def render(rows: list[dict]) -> str:
             if h:
                 okh += h["success"]; nh += h["n"]
             if b and h:
-                tb += b["tokens"]; th += h["tokens"]; ub += b["usd"]; uh += h["usd"]
+                tb += b["uncached_tokens"]; th += h["uncached_tokens"]
+                cb += b["cache_tokens"]; ch += h["cache_tokens"]
+                ub += b["usd"]; uh += h["usd"]
             d = h["delegations"] if h else None
+            okbh = f"{b['success']}/{b['n']}:{h['success']}/{h['n']}" if b and h else "—"
             lines.append(
-                f"{agent:<12} {task:<18} "
-                f"{_fmt_tok(b['tokens']) if b else '—':>9} {_fmt_tok(h['tokens']) if h else '—':>10} "
-                f"{_pct(b['tokens'], h['tokens']) if b and h else '—':>6} "
+                f"{agent:<10} {task:<18} "
+                f"{_fmt_tok(b['uncached_tokens']) if b else '—':>9} {_fmt_tok(h['uncached_tokens']) if h else '—':>10} "
+                f"{_pct(b['uncached_tokens'], h['uncached_tokens']) if b and h else '—':>6} "
+                f"{_fmt_tok(b['cache_tokens']) if b else '—':>10} {_fmt_tok(h['cache_tokens']) if h else '—':>12} "
                 f"{'$%.4f' % b['usd'] if b else '—':>8} {'$%.4f' % h['usd'] if h else '—':>9} "
                 f"{_pct(b['usd'], h['usd']) if b and h else '—':>6} "
-                f"{(str(b['success']) + '/' + str(b['n'])) if b else '—':>3}/{(str(h['success']) + '/' + str(h['n'])) if h else '—':<3} "
-                f"{'?' if d is None else d:>5}")
+                f"{okbh:>8} {'?' if d is None else d:>5}")
         lines.append(
-            f"{agent:<12} {'TOTAL (paired)':<18} {_fmt_tok(tb):>9} {_fmt_tok(th):>10} {_pct(tb, th):>6} "
+            f"{agent:<10} {'TOTAL (paired)':<18} {_fmt_tok(tb):>9} {_fmt_tok(th):>10} {_pct(tb, th):>6} "
+            f"{_fmt_tok(cb):>10} {_fmt_tok(ch):>12} "
             f"{'$%.4f' % ub:>8} {'$%.4f' % uh:>9} {_pct(ub, uh):>6} {okb}/{nb} vs {okh}/{nh}")
         lines.append("")
-    lines.append("tokens = frontier input + output + cache read + cache write; Δ = change with Hearth vs baseline")
+    lines.append("u+o = median uncached frontier input + output tokens; cache = median cache read + write tokens; "
+                 "per-task values are medians across repeats; Δ = change with Hearth vs baseline")
     return "\n".join(lines)
 
 

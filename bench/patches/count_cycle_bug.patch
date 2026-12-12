@@ -1,0 +1,13 @@
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index bf50195..509b75e 100755
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2449,7 +2449,7 @@ def count_cycle(iterable, n=None):
+     seq = tuple(iterable)
+     if not seq:
+         return iter(())
+-    counter = count() if n is None else range(n)
++    counter = count(1) if n is None else range(n)
+     return zip(repeat_each(counter, len(seq)), cycle(seq))
+ 
+ 

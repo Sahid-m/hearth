@@ -140,6 +140,40 @@ def check_docstring(answer: str, workdir: Path) -> Check:
     return Check(ok, f"docstring {len(doc)} chars; tests: {tail}")
 
 
+def _mentions_test(text: str, cls: str, method: str) -> bool:
+    if re.search(rf"(?<![\w]){re.escape(cls)}\s*(?:::|\.)\s*{re.escape(method)}(?![\w])", text):
+        return True
+    return bool(re.search(rf"(?<![\w]){re.escape(cls)}(?![\w])[^\n]{{0,100}}(?<![\w]){re.escape(method)}(?![\w])", text))
+
+
+def check_ci_log_triage(answer: str, workdir: Path) -> Check:
+    text = answer or ""
+    expected = [
+        ("CountCycleTests", "test_basic"),
+        ("MarkEndsTests", "test_basic"),
+        ("AlwaysReversibleTests", "test_nonseq_reversed"),
+    ]
+    missing = [f"{cls}::{method}" for cls, method in expected if not _mentions_test(text, cls, method)]
+    return Check(not missing, "missing " + ", ".join(missing) if missing else "all 3 failing tests named")
+
+
+PACKAGE_FILES = ["more.py", "recipes.py", "__init__.py", "test_more.py", "test_recipes.py"]
+PACKAGE_KEY_NAMES = ["peekable", "chunked", "windowed", "take", "grouper"]
+
+
+def check_package_overview(answer: str, workdir: Path) -> Check:
+    text = answer or ""
+    missing_files = [f for f in PACKAGE_FILES if f not in text]
+    key_hits = [n for n in PACKAGE_KEY_NAMES if mentions(text, n)]
+    ok = not missing_files and len(key_hits) >= 3
+    return Check(ok, f"files missing {missing_files or 'none'}; key names {key_hits} ({len(key_hits)}/3+)")
+
+
+def setup_ci_log_triage(workdir: Path) -> None:
+    for patch in ("always_reversible_bug.patch", "count_cycle_bug.patch", "mark_ends_bug.patch"):
+        apply_patch(workdir, patch)
+
+
 # ---------------------------------------------------------------- the suite
 
 TASKS: list[Task] = [
@@ -206,6 +240,27 @@ TASKS: list[Task] = [
             "describing its parameters and what it returns. Do not change any behaviour or any other code."
         ),
         check=check_docstring,
+    ),
+    Task(
+        id="ci_log_triage",
+        title="Triage a verbose CI log",
+        kind="summarize",
+        prompt=(
+            "Run the full test suite verbosely (python -m pytest -v) and tell me every failing test and its root cause. "
+            "Do not fix anything and do not modify files."
+        ),
+        setup=setup_ci_log_triage,
+        check=check_ci_log_triage,
+    ),
+    Task(
+        id="package_overview",
+        title="Explain the whole package architecture",
+        kind="explain",
+        prompt=(
+            "Give me an architecture overview of the whole more_itertools package: every module, what belongs in "
+            "each one, how the type stubs fit in, and how the tests are organised. Do not modify any files."
+        ),
+        check=check_package_overview,
     ),
 ]
 

@@ -153,13 +153,24 @@ def test_check_failing_test_and_locate_and_explain():
     assert not tk.check_explain("windowed is a function", Path(".")).ok
 
 
+def test_new_heavy_task_checkers():
+    ci = ("- CountCycleTests::test_basic\n- MarkEndsTests::test_basic\n"
+          "- AlwaysReversibleTests::test_nonseq_reversed\n")
+    assert tk.check_ci_log_triage(ci, Path(".")).ok
+    assert not tk.check_ci_log_triage("CountCycleTests::test_basic only", Path(".")).ok
+    overview = ("more.py has peekable, chunked and windowed; recipes.py has take and grouper; "
+                "__init__.py re-exports them; test_more.py and test_recipes.py mirror the modules")
+    assert tk.check_package_overview(overview, Path(".")).ok
+    assert not tk.check_package_overview("more.py and recipes.py", Path(".")).ok
+
+
 def test_strip_fences_and_mentions():
     assert tk.strip_fences("```text\nfix: a\n```") == "fix: a"
     assert tk.mentions("use take() and nth", "take") and not tk.mentions("intake", "take")
 
 
 def test_select_tasks():
-    assert len(tk.select("all")) == 6
+    assert len(tk.select("all")) == 8
     assert [t.id for t in tk.select("1,commit_message")] == ["summarize_module", "commit_message"]
     with pytest.raises(SystemExit):
         tk.select("nope")
@@ -224,6 +235,11 @@ def test_real_task_setups_and_checkers(tmp_path):
     tk.BY_ID["commit_message"].setup(copy)
     staged = subprocess.run(["git", "diff", "--cached", "--stat"], cwd=copy, capture_output=True, text=True).stdout
     assert "more.py" in staged and "test_more.py" in staged
+    wd.reset(copy)
+    # CI-triage task: all three bug patches apply together
+    tk.BY_ID["ci_log_triage"].setup(copy)
+    diff = subprocess.run(["git", "diff"], cwd=copy, capture_output=True, text=True).stdout
+    assert "always_reversible" in diff and "count_cycle" in diff and "mark_ends" in diff
 
 
 @needs_real
@@ -245,7 +261,7 @@ def test_dry_run_prepares_everything_without_calling_agents(monkeypatch, capsys)
     rc = run.main(["--agents", "claude,codex,opencode", "--tasks", "all", "--dry-run", "--group", "pytest-dry"])
     assert rc == 0 and not calls and not posted
     err = capsys.readouterr().err
-    assert "skip opencode" in err and err.count("[dry-run]") == 24
+    assert "skip opencode" in err and err.count("[dry-run]") == 32
     assert not (run.RESULTS / "pytest-dry.json").exists()
     assert not list(wd.RUNS.glob("pytest-dry*"))
 

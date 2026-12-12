@@ -247,4 +247,4 @@ def test_server_lists_tools():
     from hearth.mcp.server import build_server
 
     names = {t.name for t in run(build_server().list_tools())}
-    assert names == {"hearth_delegate", "hearth_run_and_summarize", "hearth_feedback", "hearth_status"}
+    assert names == {"hearth_delegate", "hearth_run_and_summarize", "hearth_feedback"}

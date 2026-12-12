@@ -6,18 +6,24 @@ END = "<!-- hearth:end -->"
 POLICY = """## Delegation policy (Hearth)
 
 You have helper agents running on our own GPUs, exposed as the `hearth` MCP tools. They are free and private;
-your own tokens are not. Use them for bounded grunt work so file contents never enter your context.
+your own tokens are not. When a task depends on file, diff, log or test-output content, delegate before inspecting
+that content yourself.
 
-Delegate (call `hearth_delegate` with **paths**, not pasted contents, plus a precise instruction):
-- Before reading any file over ~200 lines, any log, or more than 2 files just to understand them.
-- Summaries, explaining code, finding where something is implemented, commit messages, docstrings,
-  test stubs, boilerplate, format conversions, first-pass code review.
-- Running tests/lint/build: call `hearth_run_and_summarize` instead of running them yourself and reading raw output.
+Delegate first:
+- Call `hearth_delegate` with **paths**, not pasted contents, plus a precise instruction before opening any file
+  over ~200 lines, any log, or more than 2 files to understand them. Do not grep/read first merely to scope the call.
+- Summaries, architecture overviews, explaining code, locating behaviour, commit messages, docstrings, test stubs,
+  boilerplate, UI components, format conversions, first-pass review.
+- Tests/lint/build: call `hearth_run_and_summarize` instead of running them yourself. Do not re-read raw output after.
+- Commit messages: don't read the diff. Write it to a file (`git diff --cached --output=.hearth-staged.diff`), pass
+  `.hearth-staged.diff` as the only path, then delete it.
 
 Keep for yourself: planning, design decisions, multi-file edits, anything security-sensitive, and the final answer.
 
-Check helper output before acting on it. If it is wrong or unhelpful, call `hearth_feedback` with `ok=false`
-and a short note, then do the work yourself. If it was useful, call `hearth_feedback` with `ok=true`.
+Treat helper output as the evidence of record for delegated content. Sanity-check that it answers the question, but
+don't re-read delegated files, diffs or logs to verify it; ask a focused follow-up delegation instead. If Hearth
+reports skipped or truncated input, delegate the missing paths. Only if an answer is wrong, call `hearth_feedback`
+with `ok=false` and a short note, then do the work yourself.
 """
 
 

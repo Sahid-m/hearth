@@ -108,7 +108,8 @@ def run_one(agent, task: tk.Task, mode: str, group: str, base: Path, tmp: Path, 
             log(f"  [dry-run] {agent.name:<11} {mode:<8} {task.id:<17} cwd={copy.name}")
             log(f"            $ {shlex.join(shown)}")
             return None
-        env = {**os.environ, **inv.env}
+        bench_bin = str(Path(sys.executable).parent)
+        env = {**os.environ, "PATH": bench_bin + os.pathsep + os.environ.get("PATH", ""), **inv.env}
         t0 = time.time()
         try:
             p = subprocess.run(inv.argv, cwd=inv.cwd, env=env, capture_output=True, text=True, timeout=timeout,

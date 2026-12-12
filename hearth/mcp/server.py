@@ -24,31 +24,15 @@ except ImportError:  # pragma: no cover
     ToolAnnotations = None  # type: ignore[assignment,misc]
 
 INSTRUCTIONS = (
-    "Hearth = helper agents on our own GPUs: free and private, unlike your own tokens. Hand them bounded grunt work "
-    "so file contents and logs never enter your context: call hearth_delegate with file PATHS (not pasted contents) "
-    "before reading big files, logs or several files; call hearth_run_and_summarize instead of running tests/lint/"
-    "build yourself. Keep planning, design, edits and the final answer for yourself. Check the helper's answer; "
-    "report bad ones with hearth_feedback(ok=false) and then do the work yourself."
+    "Hearth helpers run on our own GPUs: free and private, unlike your own tokens. "
+    "Use them for bounded file, log and test grunt work as directed by the project's delegation policy."
 )
 
-DELEGATE_DESC = """Delegate a bounded task to a Hearth helper agent running on our own GPUs. Free and private: use it instead of reading files yourself, so their contents never enter your context.
+DELEGATE_DESC = """Delegate a bounded coding task to a free, private Hearth helper on our GPUs. Pass file paths rather than contents whenever possible, with a precise instruction for exactly what to return."""
 
-Pass PATHS, not contents: the shim reads the files locally (files, directories, or globs like "src/**/*.py", relative to the repo root) and sends them to the helper with line numbers, so answers cite file:line. Up to 400 KB per call; bigger inputs are split and combined automatically.
+RUN_DESC = """Run an allowlisted test, lint, type-check or build command locally and return a short pass/fail summary with root causes. Use this instead of reading raw command output yourself."""
 
-Use it FIRST when you would otherwise read a file over ~200 lines, any log, or more than 2 files just to understand them. Good tasks: summarize a file/module/log, explain how code works, locate where something is implemented (returns paths + line numbers), write a commit message (pass the diff as `text`), docstrings, test stubs, boilerplate, format conversions, first-pass code review.
-Keep for yourself: planning, design decisions, multi-file edits, security-sensitive work, the final answer.
-
-Write a precise instruction saying exactly what to return (e.g. "List every function that writes to the cache, with file:line and one line on why"). The result is the helper's answer plus a 'hearth:' line with task_id. Verify before acting; if wrong, call hearth_feedback(ok=false) and do it yourself."""
-
-RUN_DESC = """Run a test, lint, type-check or build command locally and get back a short summary (pass/fail, each failure with file:line and root-cause message) instead of the raw output. Free and private, runs on our GPUs: use it instead of running these commands yourself and reading their output.
-
-Allowed (one plain command, no pipes/&&/redirects): pytest, python -m pytest, uv run pytest, npm/pnpm/yarn test | run test | run lint | run build, npx tsc/eslint/vitest/jest, cargo test/build/check/clippy, go test/build/vet, make test/lint/build, ruff check, mypy, and similar. Runs from the repo root, 300 s timeout.
-
-Optional `instruction` focuses the summary (e.g. "only the failures in tests/api, with the assertion values")."""
-
-FEEDBACK_DESC = """Tell Hearth whether a helper answer was useful. ok=false (with a short note on what was wrong) when the answer was wrong or unhelpful, then do the work yourself; ok=true when you used it. This trains the helpers, so call it after checking a hearth_delegate or hearth_run_and_summarize result. task_id is in the result's 'hearth:' line."""
-
-STATUS_DESC = """Check whether the Hearth helpers are up and see today's savings (tasks delegated, frontier tokens and $ saved). Call it if a Hearth tool failed, or when asked about Hearth."""
+FEEDBACK_DESC = """Record whether a Hearth helper answer was useful. Use ok=false with a short note when it was wrong or unhelpful."""
 
 
 def _annotations(read_only: bool, title: str):
@@ -101,10 +85,6 @@ def build_server() -> _Server:
             return await tools.feedback(task_id, ok, note)
         except tools.ToolFailure as e:
             raise ToolError(str(e)) from e
-
-    @mcp.tool(name="hearth_status", description=STATUS_DESC, annotations=_annotations(True, "Hearth status"), structured_output=False)
-    async def hearth_status() -> str:
-        return await tools.status()
 
     return mcp
 
