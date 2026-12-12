@@ -2,8 +2,8 @@
  * - [data-split] headings: split into masked words for a staggered rise (aria-label keeps the sentence whole).
  * - [data-reveal] / [data-split]: get data-in when they enter the viewport; CSS does the transitions.
  * - #platform: scroll progress across the tall section -> data-step (0..3) for the pinned orbital panel.
- * - #ending: scroll progress -> --z / --fire / --brand for the zoom into the rack.
- * - Hero: canvas embers (only while the hero is on screen). Replay: a looping replay of one real delegation.
+ * - Hero: WebGL light scene + glass card typing in a real delegation. Replay: the same call as a full trace.
+ * - #ending: scroll progress zooms the light scene into its warm filament, then --fire / --brand fade in the brand.
  * - Install tabs, results.json, waitlist forms.
  */
 (function () {
@@ -88,13 +88,14 @@
         if (e.r.top < vh && e.r.bottom > 0) {
           var p = e.p;
           var z = clamp01(p / 0.62);
-          z = z * z * z; // ease-in: slow approach, then rush into the vent
-          var fire = clamp01((p - 0.34) / 0.3);
-          var brand = clamp01((p - 0.6) / 0.24);
-          endStage.style.setProperty("--z", z.toFixed(4));
-          endStage.style.setProperty("--rack", (1 - clamp01((p - 0.42) / 0.2)).toFixed(4));
-          endStage.style.setProperty("--fire", (fire * (1 - 0.45 * brand) * (1 - 0.85 * clamp01((p - 0.86) / 0.14))).toFixed(4));
+          renderEnd(z);
+          var flash = clamp01((p - 0.4) / 0.2) * (1 - 0.6 * clamp01((p - 0.62) / 0.16));
+          var brand = clamp01((p - 0.6) / 0.22);
+          var out = clamp01((p - 0.88) / 0.12);
+          endStage.style.setProperty("--fire", flash.toFixed(4));
           endStage.style.setProperty("--brand", brand.toFixed(4));
+          endStage.style.setProperty("--dim", (0.55 * brand).toFixed(4));
+          endStage.style.setProperty("--out", out.toFixed(4));
         }
       }
     });
@@ -134,120 +135,6 @@
     smil.forEach(function (s) { sio.observe(s); });
   }
 
-  /* ---------- Ending: reuse the hero rack for the zoom ---------- */
-  var rackSrc = $("[data-rack]");
-  var rackSlot = $("[data-rack-clone]");
-  if (rackSrc && rackSlot) {
-    var clone = rackSrc.cloneNode(true);
-    var defs = clone.querySelector("defs");
-    if (defs) defs.remove(); // gradient ids resolve to the hero's copy; no duplicate ids
-    clone.removeAttribute("class");
-    clone.removeAttribute("data-rack");
-    rackSlot.appendChild(clone);
-  }
-
-  /* ---------- Hero embers (canvas): vent flicker + rising sparks, only while the hero is on screen ---------- */
-  var canvas = $("[data-embers]");
-  if (canvas && heroEl && rackSrc && canvas.getContext) {
-    var ctx = canvas.getContext("2d");
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    var W = 0, H = 0, vents = [], sparks = [], sc = 1;
-    var sprite = function (size, stops) {
-      var c = document.createElement("canvas");
-      c.width = c.height = size;
-      var g = c.getContext("2d");
-      var grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-      stops.forEach(function (st) { grad.addColorStop(st[0], st[1]); });
-      g.fillStyle = grad;
-      g.fillRect(0, 0, size, size);
-      return c;
-    };
-    // Spark colours come from the theme tokens; rebuilt on theme change.
-    var probe = document.createElement("canvas").getContext("2d");
-    var rgb = function (name) {
-      probe.fillStyle = "#000";
-      probe.fillStyle = getComputedStyle(root).getPropertyValue(name).trim() || "#000";
-      var v = probe.fillStyle;
-      if (v.charAt(0) === "#") return [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)].join(",");
-      return (v.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).join(",");
-    };
-    var spark, glow;
-    var buildSprites = function () {
-      var core = rgb("--spark-core"), mid = rgb("--spark-mid"), edge = rgb("--spark-edge");
-      spark = sprite(32, [[0, "rgba(" + core + ",1)"], [0.25, "rgba(" + mid + ",.9)"], [0.6, "rgba(" + edge + ",.35)"], [1, "rgba(" + edge + ",0)"]]);
-      glow = sprite(64, [[0, "rgba(" + mid + ",.75)"], [0.45, "rgba(" + edge + ",.3)"], [1, "rgba(" + edge + ",0)"]]);
-    };
-    buildSprites();
-    document.addEventListener("hearth:theme", function () {
-      [60, 160, 340].forEach(function (ms) { setTimeout(function () { buildSprites(); if (reduce) draw(1.2, null); }, ms); });
-    });
-    var layout = function () {
-      var hr = heroEl.getBoundingClientRect();
-      W = hr.width; H = hr.height;
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      var rr = rackSrc.getBoundingClientRect();
-      sc = Math.min(rr.width / 420, rr.height / 700);
-      var ox = rr.left - hr.left + (rr.width - 420 * sc) / 2;
-      var oy = rr.top - hr.top + (rr.height - 700 * sc) / 2;
-      vents = [];
-      for (var i = 0; i < 8; i++) vents.push({ x: ox + 150 * sc, y: oy + (72 + i * 72) * sc, w: 198 * sc, h: 30 * sc, ph: Math.random() * 6.28, sp: 0.8 + Math.random() * 1.4, k: (i === 4 || i === 7) ? 0.25 : 1 });
-    };
-    var spawn = function (s) {
-      var v = vents[(Math.random() * vents.length) | 0];
-      if (v.k < 1) v = vents[0];
-      s.x = v.x + Math.random() * v.w;
-      s.y = v.y + Math.random() * v.h;
-      if (Math.random() < 0.35) { s.y = vents[0].y - 20 * sc; } // some rise off the top of the chassis
-      s.vy = -(18 + Math.random() * 46) * Math.max(0.6, sc * 1.4);
-      s.vx = (Math.random() - 0.5) * 10;
-      s.life = 0; s.max = 2.5 + Math.random() * 4.5;
-      s.r = (0.8 + Math.random() * 2) * Math.max(0.7, sc * 1.3);
-      s.wob = Math.random() * 6.28;
-      return s;
-    };
-    var COUNT = window.innerWidth < 700 ? 38 : 72;
-    var draw = function (t, dt) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "lighter";
-      for (var i = 0; i < vents.length; i++) {
-        var v = vents[i];
-        var f = 0.55 + 0.3 * Math.sin(t * v.sp + v.ph) + 0.15 * Math.sin(t * v.sp * 3.1 + v.ph * 2);
-        ctx.globalAlpha = 0.38 * f * v.k;
-        ctx.drawImage(glow, v.x - v.w * 0.25, v.y - v.h * 1.6, v.w * 1.5, v.h * 4.2);
-      }
-      if (dt === null) return;
-      for (var k = 0; k < sparks.length; k++) {
-        var s = sparks[k];
-        s.life += dt;
-        if (s.life > s.max || s.y < -10) { spawn(s); continue; }
-        s.x += (s.vx + Math.sin(t * 1.3 + s.wob) * 9) * dt;
-        s.y += s.vy * dt;
-        var a = Math.min(1, s.life / 0.5) * (1 - s.life / s.max);
-        ctx.globalAlpha = a;
-        var d = s.r * 6;
-        ctx.drawImage(spark, s.x - d / 2, s.y - d / 2, d, d);
-      }
-    };
-    layout();
-    for (var n = 0; n < COUNT; n++) { var s0 = spawn({}); s0.life = Math.random() * s0.max; s0.y -= Math.random() * 200 * sc; sparks.push(s0); }
-    if (window.ResizeObserver) new ResizeObserver(layout).observe(heroEl); else window.addEventListener("resize", layout);
-    if (reduce) {
-      var still = function () { draw(1.2, null); };
-      still();
-      window.addEventListener("resize", function () { layout(); still(); });
-    } else {
-      var last = performance.now();
-      var frame = function (now) {
-        var dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        if (heroLive && !document.hidden) draw(now / 1000, dt);
-        requestAnimationFrame(frame);
-      };
-      requestAnimationFrame(frame);
-    }
-  }
-
   /* ---------- Count-up helper ---------- */
   var countUp = function (el, to, ms) {
     if (reduce) { el.textContent = fmt(to); return; }
@@ -260,6 +147,185 @@
     };
     requestAnimationFrame(tick);
   };
+
+  /* ---------- Light scene (WebGL fragment shader): hero background and the ending zoom ---------- */
+  // Flowing ribbons of light with a warm filament, domain-warped noise, vignette and grain. Colours come from the
+  // theme tokens and are re-read on theme change. Rendered at reduced resolution and upscaled by CSS.
+  var probe = document.createElement("canvas").getContext("2d");
+  var tokenRGB = function (name) {
+    probe.fillStyle = "#000";
+    probe.fillStyle = getComputedStyle(root).getPropertyValue(name).trim() || "#000";
+    var v = probe.fillStyle;
+    if (v.charAt(0) === "#") return [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)];
+    return (v.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+  };
+  var FRAG = [
+    "precision mediump float;",
+    "uniform vec2 uRes; uniform float uTime, uZoom, uExpo, uWarm; uniform vec2 uFocus;",
+    "uniform vec3 cBg0, cBg1, cA, cB, cHot, cWhite;",
+    "float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }",
+    "float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);",
+    "  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }",
+    "float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }",
+    "void main(){",
+    "  vec2 uv = gl_FragCoord.xy / uRes;",
+    "  vec2 asp = vec2(uRes.x / uRes.y, 1.0);",
+    "  vec2 p = (uv - 0.5) * asp;",
+    "  vec2 f = (uFocus - 0.5) * asp;",
+    "  p = f + (p - f) / uZoom;",
+    "  float t = uTime;",
+    "  vec3 A = mix(cA, cB, uWarm);",
+    "  vec2 w = vec2(fbm(p * 1.3 + vec2(0.0, t * 0.035)), fbm(p * 1.3 + vec2(5.2, -t * 0.03)));",
+    "  vec2 q = p + (w - 0.5) * 0.42;",
+    "  float x = q.x;",
+    "  float curve = 0.26 * sin(x * 2.2 - 0.5 + t * 0.045) - 0.24 * x + 0.05 * sin(x * 5.1 + t * 0.07);",
+    "  float d = q.y - curve;",
+    "  float body = exp(-d * d * 7.0);",
+    "  float strands = 0.0;",
+    "  for (int i = 0; i < 4; i++) { float fi = float(i);",
+    "    float off = (fi - 1.5) * 0.07 + 0.02 * sin(t * 0.06 + fi * 1.7 + x * 1.3);",
+    "    strands += exp(-abs(d - off) * (34.0 + fi * 16.0)) * (0.55 - fi * 0.08); }",
+    "  float brush = noise(vec2(x * 2.4 - t * 0.04, d * 55.0)) * 0.6 + noise(vec2(x * 5.0 + t * 0.02, d * 150.0)) * 0.4;",
+    "  float df = d - 0.055 - 0.03 * sin(x * 3.0 + t * 0.1);",
+    "  float fil = exp(-abs(df) * 150.0) + 0.3 * exp(-abs(df) * 20.0);",
+    "  float mask = smoothstep(-0.95, 0.3, x) * (0.75 + 0.25 * smoothstep(0.9, 0.2, x));",
+    "  float d2 = q.y - (0.18 * sin(x * 1.6 + 1.2 - t * 0.035) - 0.34 - 0.12 * x);",
+    "  float low = exp(-d2 * d2 * 22.0) * (0.35 + 0.65 * noise(vec2(x * 3.0 + t * 0.03, d2 * 40.0)));",
+    "  vec3 col = mix(cBg1, cBg0, smoothstep(0.0, 1.0, uv.y)) * (0.85 + 0.3 * fbm(p * 2.0 + t * 0.02));",
+    "  col += A * body * 0.5 * mask;",
+    "  col += mix(A, cBg1, 0.35) * low * 0.45 * smoothstep(-0.6, 0.6, x);",
+    "  col += mix(A, cWhite, 0.4) * strands * (0.4 + 0.6 * brush) * mask;",
+    "  col += cB * fil * (0.55 + 0.45 * brush) * mask;",
+    "  col += cHot * pow(fil, 3.0) * 0.7 * mask;",
+    "  vec2 vv = uv - 0.5; col *= 1.0 - dot(vv * vec2(1.0, 1.2), vv * vec2(1.0, 1.2)) * 1.25;",
+    "  col = 1.0 - exp(-col * 1.35 * uExpo);",
+    "  col += (hash(gl_FragCoord.xy + fract(t * 7.0) * 91.7) - 0.5) * 0.03;",
+    "  gl_FragColor = vec4(col, 1.0);",
+    "}"
+  ].join("\n");
+  var makeScene = function (canvas, maxW) {
+    var gl;
+    try { gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: false }); } catch (e) { gl = null; }
+    if (!gl) return null;
+    var sh = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+    var vs = sh(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }");
+    var fs = sh(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return null;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, "a");
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var U = {};
+    ["uRes", "uTime", "uZoom", "uExpo", "uWarm", "uFocus", "cBg0", "cBg1", "cA", "cB", "cHot", "cWhite"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    var lost = false;
+    canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; canvas.style.display = "none"; });
+    var api = {
+      colors: function () {
+        var set = function (u, n) { var c = tokenRGB(n); gl.uniform3f(U[u], c[0] / 255, c[1] / 255, c[2] / 255); };
+        set("cBg0", "--panel"); set("cBg1", "--panel-2"); set("cA", "--glow-a"); set("cB", "--glow-b"); set("cHot", "--glow-hot"); set("cWhite", "--glow-white");
+      },
+      resize: function () {
+        var r = canvas.getBoundingClientRect();
+        var k = Math.min(0.5, maxW / Math.max(1, r.width));
+        var w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+        gl.uniform2f(U.uRes, w, h);
+      },
+      draw: function (t, zoom, expo, fx, fy, warm) {
+        if (lost) return;
+        gl.uniform1f(U.uTime, t); gl.uniform1f(U.uZoom, zoom || 1); gl.uniform1f(U.uExpo, expo || 1); gl.uniform1f(U.uWarm, warm || 0); gl.uniform2f(U.uFocus, fx || 0.7, fy || 0.55);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      },
+      gl: gl
+    };
+    api.resize(); api.colors();
+    return api;
+  };
+  var small = window.matchMedia("(max-width: 899px)").matches;
+  var perf = /[?&]perf\b/.test(location.search);
+  window.__frames = [];
+  var heroCanvas = $('[data-scene="hero"]');
+  var hero = heroCanvas ? makeScene(heroCanvas, 760) : null;
+  var colorUntil = 0;
+  if (hero) {
+    var still = reduce || small;
+    var drawHero = function (t) {
+      var t0 = perf ? performance.now() : 0;
+      if (performance.now() < colorUntil) hero.colors();
+      hero.draw(t, 1, 1);
+      if (perf) { hero.gl.finish(); window.__frames.push(performance.now() - t0); }
+    };
+    drawHero(still ? 24 : 0);
+    heroCanvas.setAttribute("data-ready", "");
+    var onHeroResize = function () { hero.resize(); if (still) drawHero(24); };
+    if (window.ResizeObserver) new ResizeObserver(onHeroResize).observe(heroCanvas); else window.addEventListener("resize", onHeroResize);
+    if (!still) {
+      var startT = performance.now();
+      var heroLoop = function (now) {
+        if (heroLive && !document.hidden) drawHero(12 + (now - startT) / 1000);
+        requestAnimationFrame(heroLoop);
+      };
+      requestAnimationFrame(heroLoop);
+    }
+    document.addEventListener("hearth:theme", function () {
+      colorUntil = performance.now() + 450;
+      if (still) [60, 180, 360].forEach(function (ms) { setTimeout(function () { hero.colors(); drawHero(24); }, ms); });
+    });
+  }
+  // Ending: the same light, zoomed into the warm filament as you scroll (rendered only when progress changes).
+  var endCanvas = $('[data-scene="end"]');
+  var endScene = endCanvas && !reduce ? makeScene(endCanvas, 760) : null;
+  var lastEndZ = -1;
+  var renderEnd = function (z) {
+    if (!endScene || Math.abs(z - lastEndZ) < 0.0005) return;
+    lastEndZ = z;
+    endScene.draw(30 + z * 1.5, 1 + z * z * 11, 1 + z * 0.8, 0.64, 0.85, clamp01((z - 0.35) / 0.65));
+  };
+  if (endScene) {
+    if (window.ResizeObserver) new ResizeObserver(function () { endScene.resize(); lastEndZ = -1; onScroll(); }).observe(endCanvas);
+    document.addEventListener("hearth:theme", function () { [60, 180, 360].forEach(function (ms) { setTimeout(function () { endScene.colors(); lastEndZ = -1; onScroll(); }, ms); }); });
+  } else if (endCanvas) endCanvas.style.display = "none";
+
+  /* ---------- Glass card: type the real delegation in, line by line, then loop ---------- */
+  var gcard = $(".gcard");
+  if (gcard) {
+    var steps = $$("[data-k]", gcard);
+    steps.forEach(function (el) { var t = $(".gc-t", el); if (t) t.style.setProperty("--n", t.textContent.length + 1); });
+    if (reduce || small) {
+      gcard.classList.add("static");
+      steps.forEach(function (el) { el.classList.add("on"); });
+    } else {
+      var at = [500, 2300, 4400, 4800, 5200, 5600, 6100, 6700];
+      var readN = $(".gc-gpu [data-count]", gcard), keptN = $(".gc-foot [data-count]", gcard);
+      var timers = [], running = false;
+      var cycle = function () {
+        running = true;
+        gcard.classList.remove("fade");
+        steps.forEach(function (el) { el.classList.remove("on", "typing"); });
+        readN.textContent = "0"; keptN.textContent = "0";
+        steps.forEach(function (el) {
+          var k = Number(el.getAttribute("data-k"));
+          timers.push(setTimeout(function () {
+            steps.forEach(function (s) { s.classList.remove("typing"); });
+            el.classList.add("on", "typing");
+            if (k === 2) countUp(readN, 6279, 2200);
+            if (k === 8) { el.classList.remove("typing"); countUp(keptN, 6400, 1300); }
+          }, at[k - 1]));
+        });
+        timers.push(setTimeout(function () { gcard.classList.add("fade"); }, 12500));
+        timers.push(setTimeout(function () { timers = []; running = false; if (heroLive && !document.hidden) cycle(); }, 13600));
+      };
+      setTimeout(cycle, 300);
+      var resume = function () { if (!running && heroLive && !document.hidden) cycle(); };
+      document.addEventListener("visibilitychange", resume);
+      window.addEventListener("scroll", function () { if (!running && heroLive) resume(); }, { passive: true });
+    }
+  }
 
   /* ---------- Hero trace: replay loop ---------- */
   var trace = $(".trace");
@@ -368,7 +434,7 @@
   }
 
   /* ---------- Theme picker ---------- */
-  var THEMES = ["ember", "cobalt", "graphite", "arctic", "moss", "mono", "violet"];
+  var THEMES = ["cobalt", "ember", "graphite", "arctic", "moss", "mono", "violet"];
   var tp = $(".tp");
   var favicon = $('link[rel="icon"]');
   var themeMeta = $('meta[name="theme-color"]');
@@ -381,7 +447,7 @@
     if (themeMeta) themeMeta.content = cssVar("--panel");
   };
   var setTheme = function (t, persist) {
-    if (THEMES.indexOf(t) < 0) t = "ember";
+    if (THEMES.indexOf(t) < 0) t = "cobalt";
     root.setAttribute("data-theme", t);
     if (tp) {
       var input = $('input[value="' + t + '"]', tp);

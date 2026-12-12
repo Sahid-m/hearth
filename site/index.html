@@ -13,17 +13,17 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Hearth · Delegate today. Replace tomorrow.">
   <meta name="twitter:description" content="Helper agents on your own GPUs for Claude Code, Codex and OpenCode.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6' fill='%23f2ece1' stroke='%2316130f' stroke-width='2.2'/%3E%3Cpath d='M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z' fill='%23e2412a'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6' fill='%23eef2fa' stroke='%230b1430' stroke-width='2.2'/%3E%3Cpath d='M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z' fill='%232a5bff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..600,0..100;1,9..144,300..600,0..100&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script>
-    // Theme before first paint: ?theme= wins, then the saved choice, then Ember.
+    // Theme before first paint: ?theme= wins, then the saved choice, then Midnight Cobalt.
     (function () {
       var T = ["ember", "cobalt", "graphite", "arctic", "moss", "mono", "violet"], t = null;
       try { t = new URLSearchParams(location.search).get("theme"); if (T.indexOf(t) < 0) t = localStorage.getItem("hearth-theme"); } catch (e) {}
-      document.documentElement.setAttribute("data-theme", T.indexOf(t) < 0 ? "ember" : t);
+      document.documentElement.setAttribute("data-theme", T.indexOf(t) < 0 ? "cobalt" : t);
     })();
     // Hide reveal targets only when JS runs; un-hide everything if app.js hasn't started within 3.5 s.
     document.documentElement.classList.add('js');
@@ -53,33 +53,38 @@
   <!-- ================= HERO: full-bleed ember scene (sticky; the page slides over it) ================= -->
   <section class="hero" id="top" aria-labelledby="hero-title">
     <div class="hero-scene" aria-hidden="true">
-      <div class="hero-glow"></div>
-      <canvas class="embers" data-embers></canvas>
-      <svg class="rack" data-rack viewBox="0 0 420 700" preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <linearGradient id="rk-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rack-1)"/><stop offset="1" style="stop-color:var(--rack-2)"/></linearGradient>
-          <linearGradient id="rk-vent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--deep)"/><stop offset=".3" style="stop-color:var(--glow-c)"/><stop offset=".55" style="stop-color:var(--glow-hot)"/><stop offset=".8" style="stop-color:var(--glow-c)"/><stop offset="1" style="stop-color:var(--deep)"/></linearGradient>
-          <linearGradient id="rk-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--glow-c)" stop-opacity="0"/><stop offset=".5" style="stop-color:var(--glow-b)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--glow-c)" stop-opacity="0"/></linearGradient>
-          <radialGradient id="rk-floor" cx=".5" cy=".5" r=".5"><stop offset="0" style="stop-color:var(--glow-b)" stop-opacity=".55"/><stop offset=".45" style="stop-color:var(--glow-c)" stop-opacity=".22"/><stop offset="1" style="stop-color:var(--glow-c)" stop-opacity="0"/></radialGradient>
-          <pattern id="rk-slots" width="7" height="30" patternUnits="userSpaceOnUse"><rect x="4" width="3" height="30" style="fill:var(--rack-2)"/></pattern>
-        </defs>
-        <ellipse cx="210" cy="676" rx="250" ry="34" fill="url(#rk-floor)"/>
-        <path d="M380 36 L408 58 L408 672 L380 654 Z" style="fill:var(--panel);stroke:color-mix(in srgb, var(--glow-b) 12%, transparent)"/><rect x="26" y="30" width="368" height="630" rx="16" style="fill:var(--chassis);stroke:color-mix(in srgb, var(--panel-ink) 9%, transparent)"/>
-        <path d="M44 31 H376" stroke="url(#rk-edge)" stroke-width="1.5"/>
-        <rect x="38" y="48" width="10" height="596" rx="2" style="fill:var(--rack-rail)"/>
-        <rect x="372" y="48" width="10" height="596" rx="2" style="fill:var(--rack-rail)"/>
-        <g class="sleds">
-          <g class="sled" style="--i:0"><rect x="58" y="58" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="72" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="72" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="92">GPU0</text><circle cx="134" cy="87" r="3" style="fill:var(--accent)"/><path d="M70 116 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:1"><rect x="58" y="130" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="144" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="144" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="164">GPU1</text><circle cx="134" cy="159" r="3" style="fill:var(--accent-2)"/><path d="M70 188 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:2"><rect x="58" y="202" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="216" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="216" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="236">GPU2</text><circle cx="134" cy="231" r="3" style="fill:var(--accent-2)"/><path d="M70 260 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:3"><rect x="58" y="274" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="288" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="288" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="308">GPU3</text><circle cx="134" cy="303" r="3" style="fill:var(--accent)"/><path d="M70 332 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled sled-idle" style="--i:4"><rect x="58" y="346" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="360" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="360" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="380">GPU4</text><circle cx="134" cy="375" r="3" style="fill:var(--soft)"/><path d="M70 404 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:5"><rect x="58" y="418" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="432" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="432" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="452">GPU5</text><circle cx="134" cy="447" r="3" style="fill:var(--accent)"/><path d="M70 476 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled" style="--i:6"><rect x="58" y="490" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="504" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="504" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="524">GPU6</text><circle cx="134" cy="519" r="3" style="fill:var(--accent-2)"/><path d="M70 548 H350" stroke="url(#rk-edge)"/></g>
-          <g class="sled sled-idle" style="--i:7"><rect x="58" y="562" width="304" height="58" rx="5" fill="url(#rk-body)"/><rect class="vent" x="150" y="576" width="198" height="30" rx="2" fill="url(#rk-vent)"/><rect x="150" y="576" width="198" height="30" fill="url(#rk-slots)"/><text x="72" y="596">GPU7</text><circle cx="134" cy="591" r="3" style="fill:var(--soft)"/><path d="M70 620 H350" stroke="url(#rk-edge)"/></g>
-        </g>
-      </svg>
+      <canvas class="hero-gl" data-scene="hero"></canvas>
+      <div class="grain"></div>
       <div class="hero-shade"></div>
+    </div>
+
+    <div class="hero-glass">
+      <div class="gchip" aria-hidden="true">
+        <p class="gchip-top label"><span>GPU0</span><b>0% → serving</b></p>
+        <svg viewBox="0 0 200 34" preserveAspectRatio="none">
+          <defs><linearGradient id="sp-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent-hi)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--accent-hi)" stop-opacity="0"/></linearGradient></defs>
+          <path class="sp-base" d="M0 31 H200"/>
+          <path class="sp-line" d="M0 31 L70 31 C84 31 88 12 100 10 S122 6 134 9 S160 5 172 8 S192 6 200 7"/>
+        </svg>
+      </div>
+      <figure class="gcard" aria-label="A real delegation, replayed: OpenCode calls hearth_delegate with the path hearth/api/app.py. GPU0 running Qwen3-4B reads 6,279 tokens and answers with every endpoint and its line number. About 6,400 tokens kept out of the frontier context, in 4.1 seconds.">
+        <header class="gc-head label" aria-hidden="true"><span><i class="live-dot"></i>One real delegation</span><span>replay</span></header>
+        <div class="gc-body" aria-hidden="true">
+          <p class="gc-line" data-k="1"><span class="gc-t"><span class="gc-who">opencode</span> <span class="gc-arrow">→</span> <b>hearth_delegate</b>(paths=[<s>"hearth/api/app.py"</s>])</span></p>
+          <div class="gc-line gc-gpu" data-k="2"><p><span class="gc-t">GPU0 · Qwen3-4B · reading <b data-count="6279">6,279</b> tokens</span></p><div class="gc-prog"><span></span></div></div>
+          <ol class="gc-ans">
+            <li data-k="3"><span class="gc-t">POST /v1/tasks</span><i>line 100</i></li>
+            <li data-k="4"><span class="gc-t">GET&nbsp; /v1/tasks/{task_id}</span><i>line 178</i></li>
+            <li data-k="5"><span class="gc-t">POST /v1/feedback</span><i>line 185</i></li>
+            <li data-k="6"><span class="gc-t">GET&nbsp; /v1/ledger</span><i>line 197</i></li>
+            <li class="gc-more" data-k="7"><span class="gc-t">+ 9 more, 13 lines in all</span></li>
+          </ol>
+        </div>
+        <footer class="gc-foot" data-k="8" aria-hidden="true">
+          <p><b class="gc-big">≈<span data-count="6400">6,400</span></b><span class="label">tokens kept out</span></p>
+          <p><b class="gc-big">4.1<small>s</small></b><span class="label">on GPU0</span></p>
+        </footer>
+      </figure>
     </div>
 
     <div class="shell hero-copy">
@@ -212,7 +217,12 @@
           <p class="label stat-k">Our demo box, measured</p>
           <p class="stat-num">8<small>×</small> A6000</p>
           <p class="stat-cap">every one at 0% while our agents paid to read files</p>
-          <ol class="mini-gpus" aria-hidden="true"><li>0%</li><li>0%</li><li>0%</li><li>0%</li><li>0%</li><li>0%</li><li>0%</li><li>0%</li></ol>
+          <div class="flatline" aria-hidden="true">
+            <span class="label fl-top">100%</span>
+            <svg viewBox="0 0 200 46" preserveAspectRatio="none"><path class="fl-grid" d="M0 2 H200 M0 24 H200"/><path class="fl-line" d="M0 44 H200"/></svg>
+            <i class="fl-glint"></i>
+            <p class="label fl-lab"><span>0%</span><span>all eight GPUs</span></p>
+          </div>
         </article>
         <article class="stat stat-cost" data-reveal style="--d:270ms">
           <p class="stat-num">$0.55</p>
@@ -302,7 +312,7 @@
               <g class="core">
                 <circle cx="300" cy="300" r="62" fill="url(#pf-core)"/>
                 <circle class="core-rim" cx="300" cy="300" r="62"/>
-                <g class="chip-glyph"><rect x="284" y="284" width="32" height="32" rx="5"/><path d="M290 280v-6M300 280v-6M310 280v-6M290 320v6M300 320v6M310 320v6M280 290h-6M280 300h-6M280 310h-6M320 290h6M320 300h6M320 310h6"/></g>
+                <path class="core-mark" transform="translate(282 279) scale(1.5)" d="M12 5.6c.6 2.6 3.9 4.2 3.9 7.7a3.9 3.9 0 0 1-7.8 0c0-1.6.8-2.6 1.6-3.4.2 1.2.8 1.9 1.5 2.2-.4-2.4.1-4.6.8-6.5z"/>
               </g>
 
               <g class="st" data-st="0">
@@ -508,7 +518,7 @@ command = "hearth-mcp"
   <!-- ================= ENDING: scroll into the hearth ================= -->
   <section class="ending" id="ending" aria-label="Delegate today. Replace tomorrow.">
     <div class="end-stage">
-      <div class="end-zoom" aria-hidden="true" data-rack-clone></div>
+      <canvas class="end-gl" data-scene="end" aria-hidden="true"></canvas>
       <div class="end-fire" aria-hidden="true"></div>
       <div class="end-brand">
         <p class="end-line end-l">Delegate today.</p>
@@ -571,8 +581,8 @@ command = "hearth-mcp"
   <div class="tp-panel" id="tp-panel" hidden>
     <p class="label tp-title" id="tp-title">Colour theme</p>
     <div class="tp-list" role="radiogroup" aria-labelledby="tp-title">
-      <label class="tp-opt"><input type="radio" name="hearth-theme" value="ember"><span class="tp-sw" style="--s1:#f2ece1;--s2:#0c0a08;--s3:#e2412a" aria-hidden="true"></span><span class="tp-n">Ember</span></label>
       <label class="tp-opt"><input type="radio" name="hearth-theme" value="cobalt"><span class="tp-sw" style="--s1:#eef2fa;--s2:#0c1a46;--s3:#ff8a3d" aria-hidden="true"></span><span class="tp-n">Midnight Cobalt</span></label>
+      <label class="tp-opt"><input type="radio" name="hearth-theme" value="ember"><span class="tp-sw" style="--s1:#f2ece1;--s2:#0c0a08;--s3:#e2412a" aria-hidden="true"></span><span class="tp-n">Ember</span></label>
       <label class="tp-opt"><input type="radio" name="hearth-theme" value="graphite"><span class="tp-sw" style="--s1:#131513;--s2:#2a2f2a;--s3:#c5f82a" aria-hidden="true"></span><span class="tp-n">Graphite + Lime</span></label>
       <label class="tp-opt"><input type="radio" name="hearth-theme" value="arctic"><span class="tp-sw" style="--s1:#f3f6f9;--s2:#1c232b;--s3:#1d63ff" aria-hidden="true"></span><span class="tp-n">Arctic</span></label>
       <label class="tp-opt"><input type="radio" name="hearth-theme" value="moss"><span class="tp-sw" style="--s1:#eef0e7;--s2:#1a3424;--s3:#c79a45" aria-hidden="true"></span><span class="tp-n">Moss</span></label>
@@ -581,7 +591,7 @@ command = "hearth-mcp"
     </div>
   </div>
   <button type="button" class="tp-toggle" aria-expanded="false" aria-controls="tp-panel">
-    <span class="tp-sw tp-sw-now" aria-hidden="true"></span><span class="tp-label">Theme</span><span class="tp-name">Ember</span>
+    <span class="tp-sw tp-sw-now" aria-hidden="true"></span><span class="tp-label">Theme</span><span class="tp-name">Midnight Cobalt</span>
   </button>
 </div>
 </body>
