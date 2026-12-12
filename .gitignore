@@ -8,3 +8,4 @@ bench/workdir/
 .DS_Store
 .env
 *.log
+*.bak-hearth
