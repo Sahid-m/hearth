@@ -63,13 +63,29 @@ python -m bench.report
 
 ## Results
 
-Measured on brunel today (numbers are filled in from `bench/results/` and the engine's exam reports).
+All measured on brunel today. Raw data: `bench/results/`, `evals/results/`, adapter `exam.json` files.
 
-- One real delegation: the agent asked for every HTTP endpoint in `hearth/api/app.py`; the helper on GPU0 read
-  6,279 tokens and returned 13 correct lines with line numbers in 4.1 s.
-- Commit-message specialist v1 (480 train / 120 held-out, 15 min on one A6000): **69%** exam pass vs **34%** for the
-  base model and **90%** for the teacher. Below the 85% gate, so it never served a request.
-- Bench (OpenCode, more-itertools v10, 8 tasks × 2 repeats): see `bench/results/` and the dashboard's Bench page.
+**Delegation, one real call.** The agent asked for every HTTP endpoint in `hearth/api/app.py`; the helper on GPU0
+read 6,279 tokens and returned 13 correct lines with line numbers in 4.1 s. ~6,400 tokens never entered the agent's
+context.
+
+**Bench: OpenCode, more-itertools v10, 8 tasks × 2 runs, every task checked deterministically.**
+
+| Frontier model | Cost | Uncached frontier tokens | Correct |
+|---|---|---|---|
+| gpt-5.4-mini | **−26%** ($0.323 → $0.238) | −36% | 16/16 → 16/16 |
+| gpt-5.5 | −7% | −17% | 16/16 → 16/16 |
+
+Biggest single win: CI log triage, −84% cost and −88% tokens. Where Hearth doesn't help yet: tiny targeted lookups,
+where the agent's own grep + 50-line read is already cheap, and runs where the agent re-reads delegated files to
+verify (fixed in the policy since).
+
+**Specialists and the exam gate.**
+
+| Specialist | Exam | Base 4B | Specialist | Teacher | Verdict |
+|---|---|---|---|---|---|
+| Commit messages (1,280 train, LoRA r=32) | 120 held-out real commits, blind judge | 23% | 68% | 80% | Failed: 85% of teacher, bar is 90%. Never served. |
+| Next.js + shadcn components | 60 held-out specs: compiles (tsc) · renders (Playwright) · a11y (axe) · vision judge | 3% | pending | 50% | pending |
 
 ## Repo map
 
